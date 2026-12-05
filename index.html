@@ -967,8 +967,12 @@ function rowHTML(m, v, unit) {
     ma = `<span class="${pct >= 0 ? 'c-up' : 'c-down'}">${pct >= 0 ? '▲ +' : '▼ −'}${Math.abs(pct).toFixed(2)}%</span><span class="ma-name">${esc(v.ma.name.replace('_', ' ').toUpperCase())}</span>`;
   }
   const atr = v.atr * unit.scale;
-  const band = v.rangeRatios && Number.isFinite(atr) && atr > 0
-    ? v.rangeRatios.map(r => fmt(r * atr, unit.decimals)).join('–') : '–';
+  let band = '–';
+  if (v.rangeRatios && Number.isFinite(atr) && atr > 0) {
+    const [low, high] = v.rangeRatios.map(r => Math.round(r * atr));
+    band = low === high ? String(high) : `${low}–${high}`;
+    if (high === 0 && v.rangeRatios[1] > 0) band = '&lt;1';
+  }
   return `<tr><td><span class="tfl">${esc(v.tf)}</span></td><td>${rsi}</td><td>${sl}</td><td><span class="bar-range">${band}</span><small class="indicator-atr">ATR ${fmt(atr, unit.decimals)}</small></td><td>${ma}</td></tr>`;
 }
 function renderCards() {
