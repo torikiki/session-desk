@@ -285,6 +285,9 @@ button, select { font: inherit; color: inherit; }
   .market-summary-price strong { font-size:18px; }
   .market-summary-price .chg { max-width:115px; }
   .rsi-bar { display:block; }
+  .market-tab-panel .tfm { min-width:0; }
+  .tfm th, .tfm td { padding-inline:2px; }
+  .tfm .rsi-bar { width:22px; }
   .sm-hide { display:table-cell; }
   .news-wrap { -webkit-overflow-scrolling:touch; }
   #calendar .newst { min-width:750px; }
@@ -321,7 +324,8 @@ button, select { font: inherit; color: inherit; }
 .rsi-number.rsi-positive { color:var(--up); }
 .rsi-number.rsi-negative { color:var(--down); }
 .rsi-number.rsi-extreme { color:var(--warn); }
-.indicator-atr { color:var(--accent); font-weight:500; }
+.bar-range { color:var(--accent); font-weight:600; }
+.indicator-atr { display:block; font-size:11px; color:var(--ink2); }
 .score .score-positive { color:var(--up); font-weight:700; }
 .score .score-negative { color:var(--down); font-weight:700; }
 .score .score-neutral { color:var(--ink2); font-weight:700; }
@@ -554,6 +558,7 @@ button, select { font: inherit; color: inherit; }
 
   <footer class="foot">
     <p><b>How the lean is scored.</b> Each timeframe votes on three things: price above or below its moving average, RSI above 55 or below 45, and the direction of the RSI slope (half weight). D1 counts 3×, H4 2×, H1 1.5×, M15 1×. A score of +30 or more reads as leaning up, −30 or less as leaning down, anything between as mixed.</p>
+    <p id="bar-range-help"><b>Bar range.</b> A typical high-to-low distance for one full candle. Across the last 100 bars before the latest one, each range is divided by the ATR 14 available at its open. The 25th and 75th percentiles are then scaled by the latest ATR 14. A dash means fewer than 20 usable samples or no usable ATR. The range describes size in either direction.</p>
     <p><b>Previous day and week bars.</b> The band runs from that period’s low to its high, the tick marks its close and the dot is the current price. The week comes from the W1 bar, or from D1 bars when W1 is not in the bundle.</p>
     <p><b>Levels &amp; room.</b> Range used is today’s high-to-low against the daily ATR of the last completed day. Typical-day reach projects one ATR from today’s low (up) and from today’s high (down). The Asian range runs from 00:00 Rome to the London open. The ladder lists the nearest levels above and below price; rows within 0.15 ATR are highlighted. Round numbers are spaced at roughly half an ATR. Latest shift is the most recent H1-or-higher bar where RSI crossed 50 or price crossed its moving average.</p>
     <p><b>COT positioning.</b> From the CFTC legacy futures-only report: EURUSD uses CME Euro FX, NDX100 the CME Nasdaq-100 E-mini, XAUUSD COMEX gold, and USOUSD NYMEX WTI crude oil futures (a positioning proxy, not broker CFD positions). Positions are as of Tuesday and published Friday 15:30 New York time (21:30 Rome). Large specs are non-commercial traders. The 3-year index places this week’s large-spec net between its lowest (0) and highest (100) reading of the last 156 weeks; at 10 or below, or 90 or above, positioning is crowded.</p>
@@ -643,6 +648,24 @@ function atrCalc(b, n = 14) {
     if (i <= n) { a += tr; if (i === n) { a /= n; out[i] = a; } } else { a = (a * (n - 1) + tr) / n; out[i] = a; }
   }
   return out;
+}
+
+/* Middle half of historical candle ranges, expressed in units of prior ATR. */
+function barRangeRatios(bars) {
+  const values = [];
+  for (let i = Math.max(1, bars.length - 101); i < bars.length - 1; i++) {
+    const priorAtr = bars[i - 1].atr;
+    if (Number.isFinite(bars[i].range) && bars[i].range >= 0 && Number.isFinite(priorAtr) && priorAtr > 0) {
+      values.push(bars[i].range / priorAtr);
+    }
+  }
+  if (values.length < 20) return null;
+  values.sort((a, b) => a - b);
+  const quartile = fraction => {
+    const pos = (values.length - 1) * fraction, i = Math.floor(pos);
+    return values[i] + (pos - i) * (values[Math.ceil(pos)] - values[i]);
+  };
+  return [quartile(0.25), quartile(0.75)];
 }
 
 /* ---------- CSV ---------- */
@@ -738,7 +761,8 @@ function ingestOne(name, text) {
     const ts = splitDate && !/\d{4}/.test(r.time) ? r.date + ' ' + r.time : (r.time || r.datetime || r.date || r[cols[0]]);
     const t = parseTime(ts), c = num(r.close);
     if (!Number.isFinite(t) || !Number.isFinite(c)) continue;
-    const b = { t, o: pick(num(r.open), c), h: pick(num(r.high), c), l: pick(num(r.low), c), c,
+    const high = num(r.high), low = num(r.low);
+    const b = { t, o: pick(num(r.open), c), h: pick(high, c), l: pick(low, c), c, range: high - low,
       v: vcol ? num(r[vcol]) : NaN, rsi: num(r.rsi_14), slope: num(r.rsi_slope), zone: r.rsi_zone || '', atr: num(r.atr_14), ma: {} };
     for (const m of maNames) b.ma[m] = num(r[m]);
     bars.push(b);
@@ -750,7 +774,7 @@ function ingestOne(name, text) {
   if (!has('rsi_14')) { const x = rsiCalc(bars.map(b => b.c)); bars.forEach((b, i) => b.rsi = x[i]); }
   if (!has('atr_14')) { const x = atrCalc(bars); bars.forEach((b, i) => b.atr = x[i]); }
   if (!has('rsi_slope')) bars.forEach((b, i) => b.slope = i ? b.rsi - bars[i - 1].rsi : NaN);
-  store.series.set(key + '|' + tf, { key, tf, label: fm[1], bars, maNames, dec });
+  store.series.set(key + '|' + tf, { key, tf, label: fm[1], bars, maNames, dec, rangeRatios: barRangeRatios(bars) });
   return null;
 }
 
@@ -794,7 +818,7 @@ function buildModel() {
     const views = tfs.map(tf => {
       const e = s.raw.get(tf), sum = e.sum, b = e.ser ? e.ser.bars : null, last = b ? b[b.length - 1] : null;
       return {
-        tf, hasSeries: !!e.ser,
+        tf, hasSeries: !!e.ser, rangeRatios: e.ser && e.ser.rangeRatios,
         lastTime: pick(sum && sum.lastTime, last && last.t),
         price: pick(sum && sum.price, sum && sum.lastClose, last && last.c),
         rsi: pick(sum && sum.rsi, last && last.rsi), slope: pick(sum && sum.slope, last && last.slope),
@@ -926,7 +950,12 @@ function rangesHTML(m) {
   const html = rangeBarHTML('Previous day', m.pd, m.price, m.dec) + rangeBarHTML('Previous week', m.pw, m.price, m.dec);
   return html ? `<div class="ranges">${html}</div>` : '';
 }
-function rowHTML(m, v) {
+function distanceUnit(symbol, decimals) {
+  if (/^EUR_?USD/i.test(symbol)) return { label: 'pips', scale: 10000, decimals: 1 };
+  if (/^(XAU_?USD|GOLD|USO_?USD|WTI)/i.test(symbol)) return { label: 'USD', scale: 1, decimals: 2 };
+  return { label: 'pts', scale: 1, decimals: Math.min(decimals, 2) };
+}
+function rowHTML(m, v, unit) {
   const rsiTag = v.rsi >= 70 ? '<span class="tag ob">OB</span>' : v.rsi <= 30 ? '<span class="tag os">OS</span>' : '';
   const rsi = Number.isFinite(v.rsi)
     ? `<span class="rsi-cell" title="${esc(v.zone || '')}">${rsiTag}<strong class="rsi-number ${v.rsi >= 70 || v.rsi <= 30 ? 'rsi-extreme' : v.rsi >= 55 ? 'rsi-positive' : v.rsi <= 45 ? 'rsi-negative' : ''}">${v.rsi.toFixed(1)}</strong><span class="rsi-bar"><i style="left:${Math.max(0, Math.min(100, v.rsi)).toFixed(1)}%"></i></span></span>` : '–';
@@ -937,7 +966,10 @@ function rowHTML(m, v) {
     const pct = 100 * (m.price - v.ma.value) / v.ma.value;
     ma = `<span class="${pct >= 0 ? 'c-up' : 'c-down'}">${pct >= 0 ? '▲ +' : '▼ −'}${Math.abs(pct).toFixed(2)}%</span><span class="ma-name">${esc(v.ma.name.replace('_', ' ').toUpperCase())}</span>`;
   }
-  return `<tr><td><span class="tfl">${esc(v.tf)}</span></td><td>${rsi}</td><td>${sl}</td><td><span class="indicator-atr">${fmt(v.atr, m.dec)}</span></td><td>${ma}</td></tr>`;
+  const atr = v.atr * unit.scale;
+  const band = v.rangeRatios && Number.isFinite(atr) && atr > 0
+    ? v.rangeRatios.map(r => fmt(r * atr, unit.decimals)).join('–') : '–';
+  return `<tr><td><span class="tfl">${esc(v.tf)}</span></td><td>${rsi}</td><td>${sl}</td><td><span class="bar-range">${band}</span><small class="indicator-atr">ATR ${fmt(atr, unit.decimals)}</small></td><td>${ma}</td></tr>`;
 }
 function renderCards() {
   const el = $('cards');
@@ -951,6 +983,7 @@ function renderCards() {
     const chgH = Number.isFinite(chg) ? `<span class="chg ${chg >= 0 ? 'c-up' : 'c-down'}">${chg >= 0 ? '▲ +' : '▼ −'}${Math.abs(chg).toFixed(2)}% vs prev close</span>` : '';
     const fresh = Number.isFinite(m.age)
       ? `<div class="fresh${m.stale ? ' stale' : ''}">${m.stale ? '⚠ Old data. ' : ''}Last bar ${fmtWall(m.newest + off, m.age > 12 * 3600e3)} Rome, ${ago(Math.max(0, m.age))}</div>` : '';
+    const unit = distanceUnit(m.label, m.dec);
     return `<article class="inst">
       <div class="inst-head"><h2>${esc(m.label)}</h2>${leanChip(m.lean)}</div>
       <div class="px"><span class="price">${fmt(m.price, m.dec)}</span>${chgH}</div>
@@ -959,8 +992,8 @@ function renderCards() {
       ${shiftLine(m)}
       ${rangesHTML(m)}
       <div class="tfm-wrap"><table class="tfm">
-        <thead><tr><th scope="col">TF</th><th scope="col">RSI 14</th><th scope="col">Slope</th><th scope="col">ATR 14</th><th scope="col">vs MA</th></tr></thead>
-        <tbody>${m.views.map(v => rowHTML(m, v)).join('')}</tbody>
+        <thead><tr><th scope="col">TF</th><th scope="col">RSI 14</th><th scope="col">Slope</th><th scope="col" aria-describedby="bar-range-help" title="Typical high-to-low distance of one candle. ATR 14 below.">Bar range<br>(${unit.label})</th><th scope="col">vs MA</th></tr></thead>
+        <tbody>${m.views.map(v => rowHTML(m, v, unit)).join('')}</tbody>
       </table></div>
       <div class="score">${m.lean == null ? 'Not enough data to score.' : `Structure score <span class="num ${m.lean > 0 ? 'score-positive' : m.lean < 0 ? 'score-negative' : 'score-neutral'}">${m.lean > 0 ? '+' : m.lean < 0 ? '−' : ''}${Math.abs(m.lean)}</span> on a −100 to +100 scale.`}</div>
     </article>`;
