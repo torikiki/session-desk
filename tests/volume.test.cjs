@@ -5,7 +5,7 @@ const vm = require('node:vm');
 const path = require('node:path');
 const html = fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
 const source = html.split('<script>')[1].split('/* ---------- wiring ---------- */')[0];
-const api = vm.runInNewContext(source + '\nreturn {volumeComparison,alignmentOf,ingest,store,buildModel,getModel:()=>model};})();', {
+const api = vm.runInNewContext(source + '\nreturn {volumeComparison,volumeSeries,alignmentOf,ingest,store,buildModel,getModel:()=>model};})();', {
   Intl, Date, TextDecoder, Uint8Array, localStorage:{getItem:()=>null}, document:{getElementById:()=>null}
 });
 const day=86400000, minute=60000, today=Date.UTC(2026,11,10), slot=today+9*3600000+45*minute;
@@ -81,4 +81,25 @@ test('alignment cannot claim bullish alignment from missing or opposing timefram
 test('ingestion preserves existing indicators and labels explicit tick volume correctly',()=>{
   api.ingest('TEST_M15_RSI.csv','time,open,high,low,close,tick_volume,volume,rsi_14,rsi_slope,atr_14,ema_89\n2026.12.10 09:45,99,102,98,100,123,999,55,-1,4,99');
   const s=api.store.series.get('TEST|M15');assert.equal(s.volumeKind,'tick');assert.equal(s.bars[0].v,123);assert.equal(s.bars[0].rsi,55);assert.equal(s.bars[0].atr,4);assert.equal(s.bars[0].ma.ema_89,99);
+});
+
+test('archive supplements short live history, with live priority at overlapping timestamps',()=>{
+  const s=fixture(), removed=s.bars.splice(0,10);
+  const archive=()=>({status:'ready',samples:[...removed,{...s.bars[0],v:99999},{t:slot,v:444},{t:slot-day+minute,v:444}]});
+  const r=api.volumeComparison(s,null,{...options,archive});
+  assert.equal(r.state,'ready');assert.equal(r.mean,1000);assert.equal(r.archiveCount,10);
+});
+test('archive fills matched elapsed minutes only when the current prefix is complete',()=>{
+  const [s,m]=intrabarFixture();m.bars.shift();
+  const archive=(t,elapsed)=>({status:'ready',samples:elapsed===3?[{t:priorDays[0]+10*3600000,v:150}]:[]});
+  assert.equal(api.volumeComparison(s,m,{...options,archive}).ratio,2);
+  m.bars=m.bars.filter(b=>b.t!==slot+16*minute);
+  assert.equal(api.volumeComparison(s,m,{...options,archive}).mode,'closed');
+});
+test('M30 sums both M15 halves and skips gaps',()=>{
+  const m={key:'ROLLUP'}, t=today;
+  api.store.series.set('ROLLUP|M15',{tf:'M15',volumeKind:'tick',bars:[{t,v:2},{t:t+15*minute,v:3},{t:t+30*minute,v:100},{t:t+60*minute,v:1}]});
+  const result=api.volumeSeries(m,'M30');
+  assert.equal(result.bars[0].v,5);assert.equal(result.bars.length,2);
+  assert.equal(result.bars[1].t,t+60*minute);assert.ok(Number.isNaN(result.bars[1].v));
 });

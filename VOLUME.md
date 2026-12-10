@@ -6,19 +6,11 @@ The checker uses the instrument's own MT5 feed. Explicit `tick_volume` or `tickv
 
 The ratio divides the target candle's volume by the arithmetic mean for the same broker-clock slot in 14 previous trading sessions. It excludes the target day, skips absent slots and invalid volumes, and never reports a 14-session ratio from a smaller sample. Zero current volume is valid; a zero mean is not divisible. Stale data suppresses the ratio.
 
-The finest supplied timeframe with a complete baseline is selected by default. A user's explicit choice is retained per instrument. With the current export (400 bars each of D1, H4, H1 and M15), H1 has enough history while M15 generally has about four sessions. M5 and M30 buttons are disabled until their series are supplied.
+The checker prefers the finest timeframe with a complete baseline and remembers a manual selection. It uses live MT5 candles for its target. It can derive M30 from adjacent M15 bars. M5 requires a live M5 series.
 
-The final exported bar is conservatively considered forming unless a matching summary explicitly identifies it as closed. Forming comparisons require M1 bars from the same feed and volume type, with contiguous data through the same completed minute in all 14 sessions. The partially exported final M1 bar is excluded. Without adequate M1 history the UI compares the last completed parent candle and says so. It never extrapolates partial volume linearly.
+For a short tick-volume baseline, the website calls the JWT-verified Supabase Edge Function in `supabase/functions/volume-baseline/index.js`. For one instrument and broker-clock interval, the function returns up to 14 prior session volumes within the preceding 45 calendar days. It reads the existing history CSVs on the server. It prefers native bars and can sum contiguous finer bars. The website merges results by timestamp, preferring live-bundle values on overlap. Storage policies and the MT5 uploader need no changes.
 
-To enable shorter comparisons, increase history in the existing MT5 exporter and retain the same bundle/upload workflow:
-
-| Series | Suggested minimum exported bars |
-| --- | ---: |
-| M15 | 2,000 |
-| M5 | 6,000 |
-| M1, for forming-candle comparisons | 30,000 |
-
-Keep `time`, `close`, and `tick_volume` (or `real_volume`) in each CSV, with standard `SYMBOL_M5_RSI.csv` / `SYMBOL_M1_RSI.csv` bundle section names. Keep the existing D1, H4, H1, M15, summary and calendar sections. The exact available session count, rather than a bar-count assumption, determines readiness. No exporter source is held in this repository; these changes must be made to the running exporter.
+Forming comparisons use complete M1, M5 or M15 sub-bars from the live feed. Each sample covers the same elapsed interval. A missing current interval or insufficient matching prior sessions falls back to the last completed candle. The last exported sub-bar is conservatively excluded. The arithmetic mean and ratio are shown only with 14 valid samples. An unavailable archive leaves the live-bundle comparison available.
 
 Times currently match the broker wall clock because historical UTC offsets are not exported. The checker does not claim to adjust historical New York market-open slots for daylight saving. To support that accurately, export per-bar UTC timestamps or a documented historical broker timezone before changing the matching rule.
 

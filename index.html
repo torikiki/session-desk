@@ -653,6 +653,8 @@ const $ = id => document.getElementById(id);
 const store = { summary: new Map(), series: new Map(), lastRead: null, news: [], hasNews: false, serverOffMin: NaN };
 const CLOUD_URL = 'https://rzxlwvuvakndsjbgveup.supabase.co/storage/v1/object/public/session-desk/session_desk_bundle.csv';
 const CLOUD_EVERY_S = 60;
+// Public anonymous client key for the JWT-verified baseline endpoint.
+const VOLUME_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJ6eGx3dnV2YWtuZHNqYmd2ZXVwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ4NzMwNzIsImV4cCI6MjExMDQ0OTA3Mn0.hJR7doPCFsNB_9WR7wgVBebEpX760nrdNpvuyS6tPAk';
 const cfg = { offsetH: 1, newsWeek: false, openSymbol: '' };
 try { Object.assign(cfg, JSON.parse(localStorage.getItem('mt5desk.cfg') || '{}')); } catch (e) {}
 delete cfg.cloud; delete cfg.sym; delete cfg.tf; delete cfg.refreshS;
@@ -1197,20 +1199,34 @@ function volumeComparison(ser, minuteSer, options) {
       days.add(day); samples.push({ t:b.t, v:value });
     }
     samples.reverse();
+    let archiveCount=0, archiveStatus='';
+    if (!stale && valid(current) && samples.length<count && options.archive) {
+      const archive = options.archive(target.t,elapsed);
+      archiveStatus = archive.status;
+      const byTime = new Map(archive.samples.filter(b=>valid(b.v) && b.t<target.t &&
+        (target.t-b.t)%dayMs===0).map(b=>[b.t,{...b, archived:true}]));
+      for (const b of samples) byTime.set(b.t,b);
+      const recent = [...byTime.values()].sort((a,b)=>a.t-b.t).slice(-count);
+      samples.splice(0,samples.length,...recent);
+      archiveCount=samples.filter(b=>b.archived).length;
+    }
     const mean=samples.length ? samples.reduce((sum,b)=>sum+b.v,0)/samples.length : NaN;
     const state=stale ? 'stale' : !valid(current) ? 'missing-volume' : samples.length<count ? 'history' : mean<=0 ? 'zero' : 'ready';
-    return {state, samples, target:target.t, current, mean, mode, elapsed, ratio:state==='ready' ? current/mean : null};
+    return {state, samples, archiveCount, archiveStatus, target:target.t, current, mean, mode, elapsed, ratio:state==='ready' ? current/mean : null};
   };
-  // Only fully exported M1 intervals can be compared. Never project a partial candle.
+  // Compare only contiguous, completed sub-bars from the live feed.
   let liveResult = null;
-  if (tail.t<=now && now<tail.t+duration && minuteSer && minuteSer.volumeKind && minuteSer.volumeKind===ser.volumeKind && duration>60000) {
-    const minutes = new Map(minuteSer.bars.map(b=>[b.t,b]));
-    const latestMinute = minuteSer.bars.reduce((last,b)=>Math.max(last,b.t),-Infinity);
-    const elapsed = Math.floor((Math.min(now,latestMinute)-tail.t)/60000);
+  for (const sub of [minuteSer,...(options.subSeries || [])]) {
+    const step = TF_MIN[sub && sub.tf] || 0;
+    if (tail.t>now || now>=tail.t+duration || !step || step*60000>=duration ||
+        !sub.volumeKind || sub.volumeKind!==ser.volumeKind) continue;
+    const minutes = new Map(sub.bars.map(b=>[b.t,b]));
+    const latestMinute = sub.bars.reduce((last,b)=>Math.max(last,b.t),-Infinity);
+    const elapsed = step*Math.floor((Math.min(now,latestMinute)-tail.t)/(step*60000));
     if (elapsed>0 && elapsed<duration/60000) {
       const valueAt = b => {
         let total=0;
-        for (let i=0;i<elapsed;i++) {
+        for (let i=0;i<elapsed;i+=step) {
           const minute=minutes.get(b.t+i*60000);
           if (!minute || !valid(minute.v)) return NaN;
           total+=minute.v;
@@ -1224,7 +1240,7 @@ function volumeComparison(ser, minuteSer, options) {
   const target=finalized[finalized.length-1];
   if (!target) return {state:'missing',samples:[],note:'Waiting for a confirmed completed candle.'};
   const result=compare(target,b=>b.v,'closed',duration/60000);
-  result.note=liveResult ? 'Last closed candle; matched M1 history is incomplete.' : 'Last closed candle; no complete elapsed-time history.';
+  result.note='Showing the last completed candle.';
   if (result.state==='stale') result.note='Market closed or feed stale. Ratio paused until fresh bars arrive.';
   return result;
 }
@@ -1234,16 +1250,73 @@ if (!cfg.volumeTf || typeof cfg.volumeTf !== 'object' || Array.isArray(cfg.volum
 function volumeNow() {
   return Number.isFinite(store.serverOffMin) ? Date.now()+store.serverOffMin*60000 : wallOf(new Date(),ROME)-cfg.offsetH*3600e3;
 }
+const archiveSlots = new Map();
+function refreshVolumePanel(m) {
+  const panel = Array.from($('cards').querySelectorAll('[data-volume-box]')).find(el=>el.dataset.volumeBox===m.key)?.parentElement;
+  if (!panel) return;
+  const open = !!panel.querySelector('details[open]');
+  const focusTf = panel.contains(document.activeElement) && document.activeElement.dataset.volumeTf;
+  panel.innerHTML = volumeHTML(m);
+  if (open) panel.querySelector('details').open = true;
+  if (focusTf) panel.querySelector('[data-volume-tf="'+focusTf+'"]')?.focus({preventScroll:true});
+}
+function archiveSlot(m,tf,target,elapsed) {
+  const params = new URLSearchParams({symbol:m.label,tf,target,elapsed});
+  const key = params.toString(), previous = archiveSlots.get(key);
+  if (previous && previous.until>Date.now()) return previous;
+  const entry = {status:'loading',samples:[],until:Date.now()+60000};
+  if (archiveSlots.size>=160) archiveSlots.delete(archiveSlots.keys().next().value);
+  archiveSlots.set(key,entry);
+  const endpoint = new URL('/functions/v1/volume-baseline',CLOUD_URL);
+  endpoint.search = key;
+  fetch(endpoint,{headers:{apikey:VOLUME_ANON_KEY, Authorization:'Bearer '+VOLUME_ANON_KEY}})
+    .then(async res=>{
+      if (!res.ok) throw Error();
+      const data = await res.json();
+      if (!Array.isArray(data.samples)) throw Error();
+      entry.samples=data.samples;
+      entry.status='ready';
+      entry.until=Date.now()+(entry.samples.length===14 ? 3600000 : 120000);
+    })
+    .catch(()=>{entry.status='offline';entry.until=Date.now()+60000;})
+    .finally(()=>{
+      const latest=model.find(item=>item.key===m.key);
+      if (latest && cfg.openSymbol===m.key) refreshVolumePanel(latest);
+    });
+  return entry;
+}
+const derivedM30 = new WeakMap();
+function volumeSeries(m,tf) {
+  const direct = seriesOf(m,tf);
+  if (direct || tf!=='M30') return direct;
+  const lower = seriesOf(m,'M15');
+  if (!lower || !lower.bars.length) return null;
+  if (derivedM30.has(lower)) return derivedM30.get(lower);
+  const bars=[], step=15*60000;
+  for (let i=0;i<lower.bars.length;i++) {
+    const first=lower.bars[i], next=lower.bars[i+1];
+    if (first.t%(2*step)!==0) continue;
+    if (next && next.t===first.t+step) {
+      bars.push({t:first.t,v:first.v>=0 && next.v>=0 ? first.v+next.v : NaN});
+    } else if (!next) bars.push({t:first.t,v:NaN});
+  }
+  const result=bars.length ? {tf,volumeKind:lower.volumeKind,bars} : null;
+  derivedM30.set(lower,result);
+  return result;
+}
 function volumeFor(m,tf) {
   const summary=store.summary.get(m.key+'|'+tf);
-  const ser=seriesOf(m,tf);
+  const ser=volumeSeries(m,tf);
   const latestClosed=!!(summary && /^(closed|complete|completed)$/i.test(summary.status) && ser && ser.bars.length && summary.lastTime===ser.bars[ser.bars.length-1].t);
-  return volumeComparison(ser,seriesOf(m,'M1'),{now:volumeNow(),latestClosed});
+  const archive = ser?.volumeKind==='tick' && m.key===cfg.openSymbol
+    ? (target,elapsed)=>archiveSlot(m,tf,target,elapsed) : null;
+  return volumeComparison(ser,seriesOf(m,'M1'),{now:volumeNow(),latestClosed,archive,
+    subSeries:[seriesOf(m,'M5'),seriesOf(m,'M15')]});
 }
 function volumeHTML(m) {
-  const available=VOLUME_TFS.filter(tf=>seriesOf(m,tf));
+  const available=VOLUME_TFS.filter(tf=>volumeSeries(m,tf));
   const tf=available.includes(cfg.volumeTf[m.key]) ? cfg.volumeTf[m.key] : available.find(tf=>volumeFor(m,tf).state==='ready') || available[0] || 'M15';
-  const result=volumeFor(m,tf), ser=seriesOf(m,tf);
+  const result=volumeFor(m,tf), ser=volumeSeries(m,tf);
   const kind=ser && ser.volumeKind;
   const source=kind==='tick' ? 'Broker tick volume' : kind==='real' ? 'Exported traded volume' : 'Export volume · type unspecified';
   const units=kind==='tick' ? 'ticks' : 'units';
@@ -1255,7 +1328,7 @@ function volumeHTML(m) {
   const status=valid ? `${Math.abs(pct)}% ${pct>=0 ? 'above' : 'below'} usual` : result.state==='history' ? `${result.samples.length} / 14 sessions` : result.state==='zero' ? 'Zero-volume baseline' : result.state==='stale' ? 'Stale data' : result.state==='clock' ? 'Clock mismatch' : 'Waiting for volume';
   const slot=Number.isFinite(result.target) ? `${fmtWall(result.target,true)}–${hhmm(result.target+TF_MIN[tf]*60000)} · broker time` : 'Same candle time · 14 prior sessions';
   const state=result.mode==='forming' ? `Forming · first ${result.elapsed} of ${TF_MIN[tf]} min` : 'Last completed candle';
-  const notice=result.state==='history' ? `Needs 14 matching sessions; ${result.samples.length} available. Export more ${label(tf)} history.` : result.state==='zero' ? 'The historical mean is zero, so a ratio cannot be calculated.' : result.note || (result.mode==='forming' ? 'Matched through the last fully exported minute.' : '');
+  const notice=result.state==='history' ? `${result.archiveStatus==='loading'?'Checking the history archive…':result.archiveStatus==='offline'?'Archive unavailable. Using the live bundle.':'Available history covers '+result.samples.length+' of 14 matching sessions.'}` : result.state==='zero' ? 'The historical mean is zero, so a ratio cannot be calculated.' : result.note || (result.mode==='forming' ? 'Matched through the last complete interval.' : '');
   let graph='';
   if (valid) {
     const values=[...result.samples,{t:result.target,v:result.current}], max=Math.max(...values.map(b=>b.v),1)*1.18;
@@ -1265,7 +1338,7 @@ function volumeHTML(m) {
       `<path d="M5 ${y(result.mean)}H503" class="volume-mean"/><text x="8" y="${y(result.mean)-7}" class="volume-mean-label">avg ${n(result.mean)}</text><text x="10" y="174">S−14</text><text x="241" y="174">S−7</text><text x="439" y="174" text-anchor="middle">S−1</text><text x="493" y="174" text-anchor="end">Now</text></svg>`;
   }
   const historicalMean=valid ? n(result.mean) : '–';
-  return `<div class="volume-box" data-volume-box="${esc(m.key)}"><div class="volume-top"><div><h3>Volume checker</h3><small>${esc(slot)}</small></div><div class="volume-tabs" aria-label="Volume timeframe">${buttons}</div></div><div class="volume-value"><strong>${ratio}</strong><div><b>${status}</b><small>${state}</small></div></div><div class="volume-counts"><span>${result.mode==='forming'?'So far':'This candle'}<b>${n(result.current)} <small>${units}</small></b></span><span>14-session average<b>${historicalMean} <small>${units}</small></b></span></div>${graph}<p class="volume-note">${esc(notice)}</p><details class="volume-method"><summary>${source} · ${result.samples.length} / 14 sessions</summary><p>Current volume divided by the mean at the same broker-clock slot in 14 previous trading sessions, excluding the target day. Missing slots are skipped; a short history never produces a 14-session ratio. Higher volume measures activity, not buying versus selling.</p><p>Forming candles require complete M1 volumes at the same elapsed minute in all 14 sessions, from the same feed and volume type. Otherwise the last completed candle is used. No linear projection is applied.</p><p>Slots follow the exported broker clock. Historical UTC offsets are not supplied, so this is not a daylight-saving-adjusted New York session comparison. For longer intraday history, export at least 2,000 M15 bars, 6,000 M5 bars and 30,000 M1 bars.</p>${result.samples.length ? `<table class="volume-samples"><thead><tr><th>Session · broker time</th><th>${units}</th></tr></thead><tbody>${result.samples.map(b=>`<tr><td>${fmtWall(b.t,true)}</td><td>${n(b.v)}</td></tr>`).join('')}</tbody></table>` : ''}</details></div>`;
+  return `<div class="volume-box" data-volume-box="${esc(m.key)}"><div class="volume-top"><div><h3>Volume checker</h3><small>${esc(slot)}</small></div><div class="volume-tabs" aria-label="Volume timeframe">${buttons}</div></div><div class="volume-value"><strong>${ratio}</strong><div><b>${status}</b><small>${state}</small></div></div><div class="volume-counts"><span>${result.mode==='forming'?'So far':'This candle'}<b>${n(result.current)} <small>${units}</small></b></span><span>14-session average<b>${historicalMean} <small>${units}</small></b></span></div>${graph}<p class="volume-note">${esc(notice)}</p><details class="volume-method"><summary>${source} · ${result.samples.length} / 14 sessions${result.archiveCount ? ' · '+result.archiveCount+' from archive' : ''}</summary><p>Current volume divided by the mean at the same broker-clock slot in 14 previous trading sessions, excluding the target day. Missing slots are skipped; a short history never produces a 14-session ratio. Higher volume measures activity, not buying versus selling.</p><p>Forming candles use complete 1-, 5- or 15-minute intervals. Each prior session covers the same elapsed time. When coverage is insufficient, the checker uses the last completed candle.</p><p>Slots follow the exported broker clock. Historical UTC offsets are not supplied, so this is not a daylight-saving-adjusted New York session comparison. Supabase supplies missing tick-volume samples from the previous 45 calendar days.</p>${result.samples.length ? `<table class="volume-samples"><thead><tr><th>Session · broker time</th><th>${units}</th></tr></thead><tbody>${result.samples.map(b=>`<tr><td>${fmtWall(b.t,true)}</td><td>${n(b.v)}</td></tr>`).join('')}</tbody></table>` : ''}</details></div>`;
 }
 
 function nearbyHTML(m,r,above,below) {
@@ -1639,6 +1712,8 @@ function attachMarketNavigation() {
     if (!fold.matches || !fold.matches('details.market-fold') || !fold.isConnected) return;
     if (fold.open) {
       cfg.openSymbol = fold.dataset.key;
+      const market = model.find(m=>m.key===fold.dataset.key);
+      if (market) refreshVolumePanel(market);
       $('cards').querySelectorAll('details.market-fold').forEach(f => { if (f !== fold) f.open = false; });
     } else if (cfg.openSymbol === fold.dataset.key) cfg.openSymbol = '';
     saveCfg(); syncSymbolPills();
