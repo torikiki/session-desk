@@ -499,6 +499,71 @@ button, select { font: inherit; color: inherit; }
   }
 }
 
+/* Compact additions preserve every original overview, levels and COT metric. */
+.alignment-strip { padding:18px 0; border-bottom:1px solid var(--line); display:flex; flex-direction:column; gap:15px; min-width:0; }
+.alignment-verdict h3 { font:600 22px/1.3 var(--f-head); margin-bottom:5px; }
+.alignment-verdict > span { font-size:14px; color:var(--ink2); }
+.alignment-warn,.alignment-verdict > .alignment-warn { color:var(--warn); }
+.alignment-timeframes { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; }
+.alignment-tf { display:flex; flex-direction:column; gap:5px; min-width:0; }
+.alignment-tf small { color:var(--ink2); font-size:12px; }
+.alignment-tf b { font-size:15px; font-weight:500; }
+.nearby-cards { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.nearby-cards > div { border:1px solid var(--line); border-radius:8px; padding:12px; min-width:0; }
+.nearby-cards small { display:block; color:var(--ink2); font-size:12px; overflow-wrap:anywhere; }
+.nearby-cards b { display:block; font:500 24px/1.6 var(--f-data); }
+.nearby-cards b span { font:13px var(--f-text); color:var(--ink2); }
+.nearby-map { width:100%; display:block; margin-top:5px; }
+.nearby-map text { font:13px var(--f-data); fill:var(--ink2); }
+.nearby-map circle { fill:var(--accent); }
+.nearby-track { stroke:var(--line); stroke-width:4; }
+.nearby-low { stroke:var(--down); stroke-width:3; }
+.nearby-high { stroke:var(--up); stroke-width:3; }
+.volume-box { display:flex; flex-direction:column; gap:16px; min-width:0; }
+.volume-top { display:flex; align-items:start; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+.volume-top h3 { font:600 18px var(--f-head); margin-bottom:6px; }
+.volume-top small { color:var(--ink2); font-size:12px; }
+.volume-tabs { display:flex; flex-shrink:0; gap:2px; padding:3px; border:1px solid var(--line); border-radius:8px; }
+.volume-tabs button { border:0; background:transparent; color:var(--ink2); cursor:pointer; padding:7px 10px; border-radius:5px; font-size:14px; }
+.volume-tabs button[aria-pressed="true"] { background:var(--accent-soft); color:var(--accent); }
+.volume-tabs button:disabled { opacity:.4; cursor:not-allowed; }
+.volume-value { display:flex; align-items:center; justify-content:space-between; gap:15px; }
+.volume-value > strong { color:var(--accent); font:500 46px/1.2 var(--f-data); letter-spacing:-.06em; }
+.volume-value > div { text-align:right; }
+.volume-value b { display:block; font-size:14px; font-weight:500; }
+.volume-value small { display:block; font-size:12px; color:var(--ink2); margin-top:5px; }
+.volume-counts { display:grid; grid-template-columns:1fr 1fr; gap:15px; }
+.volume-counts > span { font-size:13px; color:var(--ink2); }
+.volume-counts b { display:block; font:500 22px/1.8 var(--f-data); color:var(--ink); }
+.volume-counts b small { font:12px var(--f-text); color:var(--ink2); }
+.volume-bars { display:block; width:100%; max-height:220px; overflow:visible; }
+.volume-bars text { font:12px var(--f-data); fill:var(--ink2); }
+.prior-volume { fill:var(--ink3); opacity:.65; }
+.current-volume { fill:var(--accent); }
+.volume-mean { stroke:var(--warn); stroke-dasharray:4 4; }
+.volume-bars .volume-mean-label { fill:var(--warn); }
+.volume-note { color:var(--ink2); font-size:13px; }
+.volume-method { border-top:1px solid var(--line); padding-top:12px; color:var(--ink2); font-size:13px; }
+.volume-method summary { cursor:pointer; color:var(--ink); }
+.volume-method p { margin-top:10px; max-width:110ch; }
+.volume-samples { width:100%; border-collapse:collapse; margin-top:12px; max-width:600px; font:12px var(--f-data); }
+.volume-samples td,.volume-samples th { text-align:right; padding:6px; border-bottom:1px solid var(--line); }
+.volume-samples td:first-child,.volume-samples th:first-child { text-align:left; }
+@media(min-width:1200px) {
+  .alignment-strip { grid-column:1/-1; grid-row:1; padding:0 0 18px; display:grid; grid-template-columns:1fr 1.6fr; align-items:center; }
+  .market-tab-panel[data-panel="overview"],.market-tab-panel[data-panel="levels"] { grid-row:2; }
+  .market-tab-panel[data-panel="volume"] { grid-column:1/-1; grid-row:3; }
+  .market-tab-panel[data-panel="cot"] { grid-row:4; }
+  .volume-box { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:15px 32px; }
+  .volume-top,.volume-note,.volume-method { grid-column:1/-1; }
+  .volume-value { grid-column:1; grid-row:2; }
+  .volume-counts { grid-column:1; grid-row:3; }
+  .volume-bars { grid-column:2; grid-row:2/4; align-self:center; }
+}
+@media(max-width:390px) {
+  .alignment-timeframes { grid-template-columns:repeat(2,minmax(0,1fr)); row-gap:12px; }
+  .volume-value > strong { font-size:38px; }
+}
 </style>
 
 <div class="wrap">
@@ -754,7 +819,8 @@ function ingestOne(name, text) {
   if (!fm) return 'file name has no timeframe (expected SYMBOL_TF_RSI.csv)';
   const key = normKey(fm[1]), tf = fm[2].toUpperCase();
   const maNames = cols.filter(c => MA_RE.test(c));
-  const vcol = has('volume') ? 'volume' : has('tick_volume') ? 'tick_volume' : has('tickvol') ? 'tickvol' : null;
+  const vcol = has('tick_volume') ? 'tick_volume' : has('tickvol') ? 'tickvol' : has('real_volume') ? 'real_volume' : has('volume') ? 'volume' : null;
+  const volumeKind = vcol === 'tick_volume' || vcol === 'tickvol' ? 'tick' : vcol === 'real_volume' ? 'real' : vcol ? 'unspecified' : null;
   const splitDate = has('date') && has('time');
   let bars = [], dec = 0;
   for (const r of rows) {
@@ -774,7 +840,7 @@ function ingestOne(name, text) {
   if (!has('rsi_14')) { const x = rsiCalc(bars.map(b => b.c)); bars.forEach((b, i) => b.rsi = x[i]); }
   if (!has('atr_14')) { const x = atrCalc(bars); bars.forEach((b, i) => b.atr = x[i]); }
   if (!has('rsi_slope')) bars.forEach((b, i) => b.slope = i ? b.rsi - bars[i - 1].rsi : NaN);
-  store.series.set(key + '|' + tf, { key, tf, label: fm[1], bars, maNames, dec, rangeRatios: barRangeRatios(bars) });
+  store.series.set(key + '|' + tf, { key, tf, label: fm[1], bars, maNames, dec, volumeKind, rangeRatios: barRangeRatios(bars) });
   return null;
 }
 
@@ -1075,11 +1141,144 @@ function ladderOf(m, r) {
   return { above, below };
 }
 
+/* ---------- compact alignment; existing structure score stays unchanged ---------- */
+function alignmentOf(m) {
+  const view = tf => m.views.find(v => v.tf === tf);
+  const direction = v => {
+    if (!v || !v.ma || !Number.isFinite(v.ma.value) || !Number.isFinite(v.rsi) || !Number.isFinite(m.price)) return null;
+    return m.price > v.ma.value && v.rsi > 50 ? 1 : m.price < v.ma.value && v.rsi < 50 ? -1 : 0;
+  };
+  const h4 = direction(view('H4')), h1 = direction(view('H1'));
+  const bias = h4 && h4 === h1 ? h4 : 0;
+  const v15 = view('M15');
+  const opposing = !!(bias && v15 && ((Number.isFinite(v15.rsi) && bias * (v15.rsi - 50) < 0) || (Number.isFinite(v15.slope) && bias * v15.slope < -0.05)));
+  return { view, direction, bias, opposing, missing: h4 == null || h1 == null };
+}
+function alignmentHTML(m) {
+  const a = alignmentOf(m);
+  const headline = m.stale ? 'Old data' : a.missing ? 'Incomplete alignment' : a.bias > 0 ? 'Bullish bias' : a.bias < 0 ? 'Bearish bias' : 'Mixed alignment';
+  const note = m.stale ? 'Check the latest export' : a.opposing ? '15m momentum opposing' : a.bias ? '4H + 1H aligned' : '4H + 1H not aligned';
+  const tiles = [['H4','4H','Bias'],['H1','1H','Context'],['M15','15m','Veto'],['M5','5m','Timing']].map(([tf,label,role]) => {
+    const v = a.view(tf), dir = a.direction(v);
+    const title = !v ? 'No data' : tf === 'M15' && a.opposing ? 'Opposing' : dir === 1 ? 'Bullish' : dir === -1 ? 'Bearish' : dir === 0 ? 'Mixed' : 'Incomplete';
+    const detail = v && v.ma ? `${m.price >= v.ma.value ? 'Above' : 'Below'} ${v.ma.name.replace('_',' ').toUpperCase()}` : 'Not in export';
+    const tone = tf === 'M15' && a.opposing ? 'alignment-warn' : dir === 1 ? 'c-up' : dir === -1 ? 'c-down' : '';
+    return `<div class="alignment-tf"><small>${label} · ${role}</small><b class="${tone}">${title}</b><small>${esc(detail)}</small></div>`;
+  }).join('');
+  return `<section class="alignment-strip" aria-label="Timeframe alignment"><div class="alignment-verdict"><h3 class="${!m.stale && a.bias ? a.bias > 0 ? 'c-up' : 'c-down' : ''}">${headline}</h3><span class="${a.opposing ? 'alignment-warn' : ''}">${note}</span></div><div class="alignment-timeframes">${tiles}</div></section>`;
+}
+
+/* ---------- same-time relative volume (pure calculation, broker wall-clock) ---------- */
+function volumeComparison(ser, minuteSer, options) {
+  const duration = (TF_MIN[ser && ser.tf] || 0) * 60000;
+  const now = options.now, count = 14, dayMs = 86400000;
+  if (!ser || !duration || !ser.bars.length) return { state: 'missing', samples: [], note: 'No volume bars in the export.' };
+  const bars = [...new Map(ser.bars.filter(b => Number.isFinite(b.t)).map(b => [b.t,b])).values()].sort((a,b) => a.t-b.t);
+  if (!bars.length) return { state: 'missing', samples: [], note: 'No dated volume bars.' };
+  const tail = bars[bars.length-1], valid = v => Number.isFinite(v) && v >= 0;
+  if (tail.t > now + 60000) return { state: 'clock', samples: [], note: 'Bar time is ahead of the clock. Check the broker offset.' };
+  const stale = now - tail.t > Math.max(3 * duration, 15 * 60000);
+  const finalized = bars.filter(b => b.t + duration <= now && (b.t < tail.t || options.latestClosed));
+  const compare = (target, valueAt, mode, elapsed) => {
+    const current = valueAt(target), targetDay = Math.floor(target.t/dayMs), slot = ((target.t%dayMs)+dayMs)%dayMs;
+    const samples = [], days = new Set();
+    for (let i=finalized.length-1; i>=0 && samples.length<count; i--) {
+      const b=finalized[i], day=Math.floor(b.t/dayMs);
+      if (day>=targetDay || days.has(day) || ((b.t%dayMs)+dayMs)%dayMs!==slot) continue;
+      const value=valueAt(b);
+      if (!valid(value)) continue;
+      days.add(day); samples.push({ t:b.t, v:value });
+    }
+    samples.reverse();
+    const mean=samples.length ? samples.reduce((sum,b)=>sum+b.v,0)/samples.length : NaN;
+    const state=stale ? 'stale' : !valid(current) ? 'missing-volume' : samples.length<count ? 'history' : mean<=0 ? 'zero' : 'ready';
+    return {state, samples, target:target.t, current, mean, mode, elapsed, ratio:state==='ready' ? current/mean : null};
+  };
+  // Only fully exported M1 intervals can be compared. Never project a partial candle.
+  let liveResult = null;
+  if (tail.t<=now && now<tail.t+duration && minuteSer && minuteSer.volumeKind && minuteSer.volumeKind===ser.volumeKind && duration>60000) {
+    const minutes = new Map(minuteSer.bars.map(b=>[b.t,b]));
+    const latestMinute = minuteSer.bars.reduce((last,b)=>Math.max(last,b.t),-Infinity);
+    const elapsed = Math.floor((Math.min(now,latestMinute)-tail.t)/60000);
+    if (elapsed>0 && elapsed<duration/60000) {
+      const valueAt = b => {
+        let total=0;
+        for (let i=0;i<elapsed;i++) {
+          const minute=minutes.get(b.t+i*60000);
+          if (!minute || !valid(minute.v)) return NaN;
+          total+=minute.v;
+        }
+        return total;
+      };
+      liveResult=compare(tail,valueAt,'forming',elapsed);
+      if (liveResult.state==='ready') return liveResult;
+    }
+  }
+  const target=finalized[finalized.length-1];
+  if (!target) return {state:'missing',samples:[],note:'Waiting for a confirmed completed candle.'};
+  const result=compare(target,b=>b.v,'closed',duration/60000);
+  result.note=liveResult ? 'Last closed candle; matched M1 history is incomplete.' : 'Last closed candle; no complete elapsed-time history.';
+  if (result.state==='stale') result.note='Market closed or feed stale. Ratio paused until fresh bars arrive.';
+  return result;
+}
+/* ---------- volume UI ---------- */
+const VOLUME_TFS = ['M5','M15','M30','H1'];
+if (!cfg.volumeTf || typeof cfg.volumeTf !== 'object' || Array.isArray(cfg.volumeTf)) cfg.volumeTf = {};
+function volumeNow() {
+  return Number.isFinite(store.serverOffMin) ? Date.now()+store.serverOffMin*60000 : wallOf(new Date(),ROME)-cfg.offsetH*3600e3;
+}
+function volumeFor(m,tf) {
+  const summary=store.summary.get(m.key+'|'+tf);
+  const ser=seriesOf(m,tf);
+  const latestClosed=!!(summary && /^(closed|complete|completed)$/i.test(summary.status) && ser && ser.bars.length && summary.lastTime===ser.bars[ser.bars.length-1].t);
+  return volumeComparison(ser,seriesOf(m,'M1'),{now:volumeNow(),latestClosed});
+}
+function volumeHTML(m) {
+  const available=VOLUME_TFS.filter(tf=>seriesOf(m,tf));
+  const tf=available.includes(cfg.volumeTf[m.key]) ? cfg.volumeTf[m.key] : available.find(tf=>volumeFor(m,tf).state==='ready') || available[0] || 'M15';
+  const result=volumeFor(m,tf), ser=seriesOf(m,tf);
+  const kind=ser && ser.volumeKind;
+  const source=kind==='tick' ? 'Broker tick volume' : kind==='real' ? 'Exported traded volume' : 'Export volume · type unspecified';
+  const units=kind==='tick' ? 'ticks' : 'units';
+  const n=v=>Number.isFinite(v) ? Math.round(v).toLocaleString('en-GB') : '–';
+  const label=tf=>tf.startsWith('M') ? tf.slice(1)+'m' : tf.slice(1)+'h';
+  const buttons=VOLUME_TFS.map(t=>`<button type="button" data-volume-tf="${t}" data-volume-symbol="${esc(m.key)}" aria-pressed="${t===tf}" ${available.includes(t) ? '' : 'disabled'} title="${available.includes(t) ? label(t)+' volume comparison' : label(t)+' bars are not in the export'}">${label(t)}</button>`).join('');
+  const valid=result.state==='ready', ratio=valid ? result.ratio.toFixed(2)+'×' : '–';
+  const pct=valid ? Math.round((result.ratio-1)*100) : null;
+  const status=valid ? `${Math.abs(pct)}% ${pct>=0 ? 'above' : 'below'} usual` : result.state==='history' ? `${result.samples.length} / 14 sessions` : result.state==='zero' ? 'Zero-volume baseline' : result.state==='stale' ? 'Stale data' : result.state==='clock' ? 'Clock mismatch' : 'Waiting for volume';
+  const slot=Number.isFinite(result.target) ? `${fmtWall(result.target,true)}–${hhmm(result.target+TF_MIN[tf]*60000)} · broker time` : 'Same candle time · 14 prior sessions';
+  const state=result.mode==='forming' ? `Forming · first ${result.elapsed} of ${TF_MIN[tf]} min` : 'Last completed candle';
+  const notice=result.state==='history' ? `Needs 14 matching sessions; ${result.samples.length} available. Export more ${label(tf)} history.` : result.state==='zero' ? 'The historical mean is zero, so a ratio cannot be calculated.' : result.note || (result.mode==='forming' ? 'Matched through the last fully exported minute.' : '');
+  let graph='';
+  if (valid) {
+    const values=[...result.samples,{t:result.target,v:result.current}], max=Math.max(...values.map(b=>b.v),1)*1.18;
+    const y=v=>145-125*v/max;
+    graph=`<svg class="volume-bars" viewBox="0 0 510 185" role="img" aria-label="${esc(`${source}. Current ${n(result.current)} versus mean ${n(result.mean)} across 14 prior sessions. ${ratio}.`)}">`+
+      values.map((b,i)=>`<rect x="${10+i*33}" y="${y(b.v).toFixed(2)}" width="21" height="${(145-y(b.v)).toFixed(2)}" rx="3" class="${i===14?'current-volume':'prior-volume'}"><title>${i===14?'Current':fmtWall(b.t,true)}: ${n(b.v)} ${units}</title></rect>`).join('')+
+      `<path d="M5 ${y(result.mean)}H503" class="volume-mean"/><text x="8" y="${y(result.mean)-7}" class="volume-mean-label">avg ${n(result.mean)}</text><text x="10" y="174">S−14</text><text x="241" y="174">S−7</text><text x="439" y="174" text-anchor="middle">S−1</text><text x="493" y="174" text-anchor="end">Now</text></svg>`;
+  }
+  const historicalMean=valid ? n(result.mean) : '–';
+  return `<div class="volume-box" data-volume-box="${esc(m.key)}"><div class="volume-top"><div><h3>Volume checker</h3><small>${esc(slot)}</small></div><div class="volume-tabs" aria-label="Volume timeframe">${buttons}</div></div><div class="volume-value"><strong>${ratio}</strong><div><b>${status}</b><small>${state}</small></div></div><div class="volume-counts"><span>${result.mode==='forming'?'So far':'This candle'}<b>${n(result.current)} <small>${units}</small></b></span><span>14-session average<b>${historicalMean} <small>${units}</small></b></span></div>${graph}<p class="volume-note">${esc(notice)}</p><details class="volume-method"><summary>${source} · ${result.samples.length} / 14 sessions</summary><p>Current volume divided by the mean at the same broker-clock slot in 14 previous trading sessions, excluding the target day. Missing slots are skipped; a short history never produces a 14-session ratio. Higher volume measures activity, not buying versus selling.</p><p>Forming candles require complete M1 volumes at the same elapsed minute in all 14 sessions, from the same feed and volume type. Otherwise the last completed candle is used. No linear projection is applied.</p><p>Slots follow the exported broker clock. Historical UTC offsets are not supplied, so this is not a daylight-saving-adjusted New York session comparison. For longer intraday history, export at least 2,000 M15 bars, 6,000 M5 bars and 30,000 M1 bars.</p>${result.samples.length ? `<table class="volume-samples"><thead><tr><th>Session · broker time</th><th>${units}</th></tr></thead><tbody>${result.samples.map(b=>`<tr><td>${fmtWall(b.t,true)}</td><td>${n(b.v)}</td></tr>`).join('')}</tbody></table>` : ''}</details></div>`;
+}
+
+function nearbyHTML(m,r,above,below) {
+  const hi=above[above.length-1],lo=below[0], unit=distanceUnit(m.label,m.dec);
+  const preferred=m.views.find(v=>v.tf==='M15' && Number.isFinite(v.atr) && v.atr>0) || m.views.find(v=>v.tf==='H1' && Number.isFinite(v.atr) && v.atr>0);
+  const atr=preferred ? preferred.atr : r.atr, tf=preferred ? preferred.tf : 'D1';
+  const card=(x,side)=>`<div><small>${x ? esc(x.names.join(' · ')) : 'No level'} · ${side}</small><b>${x ? Math.round(Math.abs(x.v-r.price)*unit.scale) : '–'} <span>${unit.label}</span></b><small>${x && atr>0 ? (Math.abs(x.v-r.price)/atr).toFixed(2)+' × '+tf+' ATR' : 'ATR unavailable'}</small></div>`;
+  // A true price scale; cards carry the names so clustered ticks need no labels.
+  const min=lo ? lo.v : r.price, max=hi ? hi.v : r.price, span=max-min;
+  const px=v=>24+(span>0 ? (v-min)/span : .5)*452;
+  const map=span>0 ? `<svg class="nearby-map" viewBox="0 0 500 78" role="img" aria-label="${esc(`Price ${fmt(r.price,m.dec)} between ${lo?lo.names.join(', ')+' '+fmt(lo.v,m.dec):'no lower level'} and ${hi?hi.names.join(', ')+' '+fmt(hi.v,m.dec):'no upper level'}`)}"><path d="M24 39H476" class="nearby-track"/>${lo?'<path d="M24 31V47" class="nearby-low"/>':''}${hi?'<path d="M476 31V47" class="nearby-high"/>':''}<circle cx="${px(r.price)}" cy="39" r="5"/><text x="${Math.max(65,Math.min(435,px(r.price)))}" y="20" text-anchor="middle">${fmt(r.price,m.dec)}</text><text x="24" y="68">${lo?fmt(lo.v,m.dec):''}</text><text x="476" y="68" text-anchor="end">${hi?fmt(hi.v,m.dec):''}</text></svg>` : '';
+  return `<div class="nearby-room"><div class="nearby-cards">${card(hi,'above')}${card(lo,'below')}</div>${map}</div>`;
+}
+
 function levelsHTML(m) {
   const r = roomOf(m);
   if (!r) return `<div class="lv"><h3>${esc(m.label)}</h3><p class="lv-empty">Needs intraday bar files (M15 or H1) and D1 to work out levels.</p></div>`;
   const { atr, day, asia, price } = r, d = m.dec, hasAtr = Number.isFinite(atr) && atr > 0;
-  let html = `<div class="lv"><h3>${esc(m.label)}<span class="px2">${fmt(price, d)}</span></h3>`;
+  const { above, below } = ladderOf(m,r);
+  let html = `<div class="lv"><h3>${esc(m.label)}<span class="px2">${fmt(price, d)}</span></h3>${nearbyHTML(m,r,above,below)}`;
 
   // range used
   if (day && hasAtr) {
@@ -1112,12 +1311,11 @@ function levelsHTML(m) {
   }
 
   // ladder
-  const { above, below } = ladderOf(m, r);
   const row = x => {
     const dist = x.v - price, ar = hasAtr ? Math.abs(dist) / atr : NaN, near = Number.isFinite(ar) && ar < 0.15;
     return `<tr class="${dist > 0 ? 'level-above' : 'level-below'}${near ? ' near' : ''}"><td>${esc(x.names.join(' · '))}</td><td><span class="level-price">${fmt(x.v, d)}</span></td><td class="level-distance">${sgn(dist, d)}</td><td>${Number.isFinite(ar) ? ar.toFixed(2) : '–'}</td></tr>`;
   };
-  html += `<div class="level-legend" aria-label="Level colors"><span><i class="higher"></i>Above price</span><span><i class="lower"></i>Below price</span><span><i class="nearby"></i>Within 0.15 ATR</span></div><table class="ladder"><thead><tr><th scope="col">Level</th><th scope="col">Price</th><th scope="col">Distance</th><th scope="col">× ATR</th></tr></thead><tbody>
+  html += `<div class="level-legend" aria-label="Level colors"><span><i class="higher"></i>Above price</span><span><i class="lower"></i>Below price</span><span><i class="nearby"></i>Within 0.15 ATR</span></div><table class="ladder"><thead><tr><th scope="col">Level</th><th scope="col">Price</th><th scope="col">Distance</th><th scope="col">× D1 ATR</th></tr></thead><tbody>
     ${above.map(row).join('')}
     <tr class="now"><td>Now</td><td>${fmt(price, d)}</td><td></td><td></td></tr>
     ${below.map(row).join('')}
@@ -1358,11 +1556,16 @@ function nestSymbolPanels() {
       '<span class="market-summary-right"><span class="market-summary-price"><strong class="' + (chg && chg.classList.contains('c-up') ? 'movement-up' : chg && chg.classList.contains('c-down') ? 'movement-down' : 'movement-flat') + '">' + (price ? esc(price.textContent) : '–') + '</strong>' + (chg ? chg.outerHTML : '') + '</span><span class="market-arrow" aria-hidden="true"></span></span>';
     fold.appendChild(summary);
     const body = document.createElement('div'); body.className = 'market-fold-body';
+    body.insertAdjacentHTML('beforeend', alignmentHTML(m));
     const overview = makePanel('overview', 'Overview & timeframes', 'Price, ranges, RSI, ATR and moving averages'); overview.appendChild(article); body.appendChild(overview);
     const levelPanel = makePanel('levels', 'Levels & room', 'Distances in daily ATR · Rome time');
     if (levelNodes[i]) levelPanel.appendChild(levelNodes[i]);
     else levelPanel.innerHTML += '<p class="lv-empty">Waiting for levels.</p>';
     body.appendChild(levelPanel);
+    const volumePanel = document.createElement('section');
+    volumePanel.className = 'market-tab-panel'; volumePanel.dataset.panel = 'volume';
+    volumePanel.setAttribute('aria-label', 'Volume checker');
+    volumePanel.innerHTML = volumeHTML(m); body.appendChild(volumePanel);
     if (cotOf(m.key)) {
       const cotPanel = makePanel('cot', 'COT positioning', 'CFTC futures only · Weekly');
       const cotNode = cotByKey.get(m.key);
@@ -1400,6 +1603,18 @@ function syncCotPanels() {
   }
 }
 function attachMarketNavigation() {
+  $('cards').addEventListener('click', e => {
+    const btn = e.target.closest('[data-volume-tf]');
+    if (!btn || btn.disabled) return;
+    const m = model.find(m => m.key === btn.dataset.volumeSymbol);
+    if (!m) return;
+    cfg.volumeTf[m.key] = btn.dataset.volumeTf; saveCfg();
+    const host = btn.closest('[data-panel="volume"]');
+    const open = !!host.querySelector('details[open]');
+    host.innerHTML = volumeHTML(m);
+    if (open) host.querySelector('details').open = true;
+    host.querySelector('[aria-pressed="true"]').focus({preventScroll:true});
+  });
   $('marketNav').addEventListener('click', e => {
     const btn = e.target.closest('[data-symbol]');
     if (!btn) return;
