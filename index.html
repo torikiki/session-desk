@@ -577,8 +577,10 @@ button, select { font: inherit; color: inherit; }
 .feed-gap div {padding:8px 12px; background:var(--sunk); color:var(--ink2); border-radius:6px}
 .feed-gap a {color:var(--accent)}
 .watch-signals {display:grid; grid-template-columns:repeat(4,1fr); gap:5px; width:100%; font:600 12px var(--f-text); color:var(--ink2)}
-.watch-signals > span {display:flex; align-items:center; justify-content:space-between; gap:2px}
+.watch-signals > span {display:flex; align-items:center; justify-content:flex-start; gap:5px}
 .watch-signals small {color:var(--ink2); font:500 11px var(--f-data)}
+.watch-signals > span:last-child {justify-content:flex-end}
+@media(max-width:600px){.watch-signals > span{gap:3px}.watch-signals {gap:6px;max-width:185px}}
 .watch-age {font-size:11px}
 .market-summary-meta {color:var(--ink2)}
 .market-summary-title .chip {white-space:normal; line-height:1.25}
@@ -651,7 +653,7 @@ button, select { font: inherit; color: inherit; }
   .watch-signals small {font-size:10px}
   .status {font-size:11px;line-height:1.55}
   .feed-gap {display:block; margin:4px 0 0}
-  .read-stamp {display:none}
+  .read-stamp {display:inline; margin-left:6px; color:var(--ink3)}
   .alignment-timeframes {gap:7px}
   .alignment-tf small {font-size:11px}
   .alignment-tf b {font-size:13px;overflow-wrap:anywhere}
@@ -739,7 +741,7 @@ button, select { font: inherit; color: inherit; }
     <p><b>Trading summary.</b> ▲ and ▼ mean price and RSI agree above the moving average and 50, or below both. ◆ means mixed and a dash indicates a missing reading. A bias needs H4 and H1 agreement. With a bias, the 15m column shows ✓ for clear or ! when RSI is on the other side of 50 or its three-bar change opposes the bias by more than 0.05. Without agreement it shows M15 direction. An opposing 5m direction is labelled pullback. Room uses the nearest displayed level in the bias direction, falling back to H4 then the upper level. The detailed panel shows both sides.</p>
     <p><b>Data status.</b> Fetched shows the browser's last successful read. Bar time is the candle open. MT5 service 1.42 also supplies the quote and export times, broker schedule, version and calendar status. Older feeds use a weekend estimate and bar age. Snapshot readings describe the last export. The volume snapshot uses the last confirmed candle and excludes the unfinished tail.</p>
     <p><b>Historical movement.</b> From the start of the displayed M15 interval to the configured cut-off (default 23:00 broker time), each prior weekday contributes its highest rise and deepest fall from that interval's open. We take up to 60 complete matches in the prior 150 calendar days and require 20. Both sides can be reached in one session. The percentage is the share that reached at least the selected distance. The window uses the same broker hours across history. Historical DST changes may shift it relative to New York. The Rome label reflects the displayed session. These are historical frequencies, not forecasts.</p>
-    <p><b>Level interactions.</b> We scan completed M15 candles in the broker day, after London opens for the Asian range. Consecutive touches count as one visit. A close beyond a level breaks it. A wick through and close back inside on the same candle is a sweep and reclaim. A later close back inside reverses a break. Times show the relevant candle's opening time in Rome. Missing intervals are flagged. The current candle can move the live map before it changes the confirmed history.</p>
+    <p><b>Level interactions.</b> We scan completed M15 candles in the broker day, after London opens for the Asian range. Consecutive touches count as one visit. A first candle entirely beyond a level is marked as opening beyond it. A later close through the level breaks it. A wick through and close back inside on the same candle is a sweep and reclaim. A later close back inside reverses a break. Times show the relevant candle's opening time in Rome. Missing intervals are flagged. The current candle can move the live map before it changes the confirmed history.</p>
     <p><b>How the lean is scored.</b> Each timeframe votes on three things: price above or below its moving average, RSI above 55 or below 45, and the direction of the RSI slope (half weight). D1 counts 3×, H4 2×, H1 1.5×, M15 1×. A score of +30 or more reads as leaning up, −30 or less as leaning down, anything between as mixed.</p>
     <p id="bar-range-help"><b>Bar range.</b> A typical high-to-low distance for one full candle. Across the last 100 bars before the latest one, each range is divided by the ATR 14 available at its open. The 25th and 75th percentiles are then scaled by the latest ATR 14. A dash means fewer than 20 usable samples or no usable ATR. The range describes size in either direction.</p>
     <p><b>Previous day and week bars.</b> The band runs from that period’s low to its high, the tick marks its close and the dot is the current price. The week comes from the W1 bar, or from D1 bars when W1 is not in the bundle.</p>
@@ -957,9 +959,9 @@ function feedStatus(){
   const last=Math.max(...model.map(m=>m.newest));
   const bar=Number.isFinite(last)?fmtWall(last+cfg.offsetH*3600e3,true):'—';
   const stamp=Number.isFinite(store.exported)?fmtWall(wallOf(new Date(store.exported),ROME),true):'unknown';
-  const tag=store.version?'MT5 '+esc(store.version):'MT5 version unknown';
+  const tag=store.version?'Export '+stamp+' · MT5 '+esc(store.version):'MT5 version unknown';
   const detail=missing.length?missing.map(m=>esc(m.label)+' · '+m5State(m)).join(' &nbsp; / &nbsp; '):'';
-  return '<b>'+title+'</b> · Last bar '+bar+' Rome · Export '+stamp+' · '+tag+
+  return '<b>'+title+'</b> · Last bar '+bar+' Rome · '+tag+
    (missing.length?'<details class="feed-gap"><summary>M5 unavailable on '+missing.length+'/'+model.length+' markets</summary><div>'+detail+
    '<br>Check the MT5 service and M5 history. <a href="https://github.com/torikiki/session-desk/blob/main/MT5.md" target="_blank" rel="noopener">Exporter setup</a></div></details>':' · M5 included');
 }
@@ -1421,7 +1423,11 @@ function interaction(bars,level,side,partial=false){
     if(touch && !touching) visits++;
     touching=touch;
     if(beyond){
-      if(!outside){state='Broken';last=b.t;}
+      if(!outside){
+        const alreadyOutside=b===bars[0] && (b.o-level)*side>0 && !touch;
+        state=alreadyOutside?(partial?'Beyond at start':side>0?'Opened above':'Opened below'):'Broken';
+        last=b.t;
+      }
       outside=true;
     } else if(inside && outside){
       state='Reclaimed';last=b.t;outside=false;
@@ -1554,7 +1560,7 @@ function movementHTML(m,active){
   const choices=moveChoices(m.label), value=choices.includes(cfg.threshold?.[m.key])?cfg.threshold[m.key]:choices[1];
   const stats=movementStats(samples,value/u.scale);
   if(!stats) return title+'<p>'+(history?.state==='loading'?'Checking matching sessions…':
-      (history?.state==='offline'?'Archive unavailable. ':'')+samples.length+' of 20 complete sessions needed. '+(!store.version?'MT5 service 1.42 can supply recent history.':''))+'</p>';
+      (history?.state==='offline'?'Archive unavailable. ':'')+samples.length+' complete sessions available. Minimum 20. '+(!store.version?'MT5 service 1.42 can supply recent history.':''))+'</p>';
   const tabs=choices.map(x=>'<button type="button" aria-pressed="'+(x===value)+'" data-threshold="'+x+'" data-market="'+esc(m.key)+'">'+x+'</button>').join('');
   const cells=stats.map((s,i)=>'<div><small>Median '+(i?'downside':'upside')+'</small><strong class="'+(i?'c-down':'c-up')+'">'+signedUnit(u,s.median)+'</strong>'+
     '<span>'+s.percent+'% reached '+(i?'−':'+')+value+' '+u.label+'</span><div class="freq"><i class="'+(i?'lower':'higher')+'" style="width:'+s.percent+'%"></i></div>'+
@@ -1580,8 +1586,17 @@ function tickSamples(m,target,elapsed){
 }
 function chosenVolume(m){
   const available=VOLUME_TFS.filter(tf=>volumeSeries(m,tf));
-  const tf=available.includes(cfg.volumeTf[m.key])?cfg.volumeTf[m.key]:available[0]||'M15';
-  return {tf,result:volumeFor(m,tf)};
+  const fixed=cfg.volumeTf[m.key];
+  const tf=available.includes(fixed)?fixed:available[0]||'M15';
+  const result=volumeFor(m,tf);
+  if(!available.includes(fixed) && result.state!=='ready' && result.archiveStatus!=='loading' && cfg.openSymbol===m.key){
+    for(const next of available.slice(1)){
+      const candidate=volumeFor(m,next);
+      if(candidate.state==='ready') return {tf:next,result:candidate};
+      if(candidate.archiveStatus==='loading') break;
+    }
+  }
+  return {tf,result};
 }
 function rankOf(r){
   if(r.state!=='ready' || r.samples.length!==14) return '';
@@ -1733,6 +1748,7 @@ function volumeFor(m,tf) {
       return {status:data.status,samples:[...data.samples,...local]};
     } : null;
   const snapshot=m.stale && m.state!=='Clock mismatch';
+  if(tf==='M5' && m5State(m)==='Delayed') return {state:'stale',samples:[],note:'M5 bars are behind the latest quote.'};
   if(m.state==='Clock mismatch') return {state:'clock',samples:[]};
   return volumeComparison(ser,seriesOf(m,'M1'),{now:volumeNow(),latestClosed,archive,snapshot,
     subSeries:[seriesOf(m,'M5'),seriesOf(m,'M15')]});
@@ -1748,9 +1764,9 @@ function volumeHTML(m) {
   const buttons=VOLUME_TFS.map(t=>`<button type="button" data-volume-tf="${t}" data-volume-symbol="${esc(m.key)}" aria-pressed="${t===tf}" ${available.includes(t) ? '' : 'disabled'} title="${available.includes(t) ? label(t)+' volume comparison' : label(t)+' bars are not in the export'}">${label(t)}</button>`).join('');
   const valid=result.state==='ready', ratio=valid ? result.ratio.toFixed(2)+'×' : '–';
   const pct=valid ? Math.round((result.ratio-1)*100) : null;
-  const status=valid ? `${Math.abs(pct)}% ${pct>=0 ? 'above' : 'below'} usual` : result.state==='history' ? `${result.samples.length} / 14 sessions` : result.state==='zero' ? 'Zero-volume baseline' : result.state==='stale' ? 'Stale data' : result.state==='clock' ? 'Clock mismatch' : 'Waiting for volume';
+  const status=valid ? (pct===0?'Near average':`${Math.abs(pct)}% ${pct>0 ? 'above' : 'below'} usual`) : result.state==='history' ? `${result.samples.length} / 14 sessions` : result.state==='zero' ? 'Zero-volume baseline' : result.state==='stale' ? 'Stale data' : result.state==='clock' ? 'Clock mismatch' : 'Waiting for volume';
   const slot=Number.isFinite(result.target) ? `${fmtWall(result.target,true)}–${hhmm(result.target+TF_MIN[tf]*60000)} · broker time` : 'Same candle time · 14 prior sessions';
-  const state=result.snapshot?'Snapshot · confirmed close':result.mode==='forming' ? `Forming · first ${result.elapsed} of ${TF_MIN[tf]} min` : 'Last completed candle';
+  const state=!result.target?'No confirmed sample':result.snapshot?'Snapshot · confirmed close':result.mode==='forming' ? `Forming · first ${result.elapsed} of ${TF_MIN[tf]} min` : 'Last completed candle';
   const notice=result.state==='history' ? `${result.archiveStatus==='loading'?'Checking the history archive…':result.archiveStatus==='offline'?'Archive unavailable. Using the live bundle.':'Available history covers '+result.samples.length+' of 14 matching sessions.'}` : result.state==='zero' ? 'The historical mean is zero, so a ratio cannot be calculated.' : result.note || (result.mode==='forming' ? 'Matched through the last complete interval.' : '');
   let graph='';
   if (valid) {
@@ -1868,7 +1884,9 @@ function renderStatus() {
     html = feedStatus() + '<span class="read-stamp">Fetched '+hhmm(t.getTime())+' · every '+CLOUD_EVERY_S+'s</span>';
   }
   if (cloudErr) html += `<span class="bad">${html ? ' · ' : ''}${esc(cloudErr)}</span>`;
+  const keepGap=$('status').querySelector('.feed-gap')?.open;
   $('status').innerHTML = html;
+  if(keepGap && $('status').querySelector('.feed-gap')) $('status').querySelector('.feed-gap').open=true;
   $('offsetSel').value = String(cfg.offsetH);
   $('offsetLbl').hidden = !cloudOn || Number.isFinite(store.serverOffMin);   // only needed when the export lacks the broker clock
 }

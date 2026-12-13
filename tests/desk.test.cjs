@@ -82,3 +82,17 @@ test('consecutive touches, repeated visits, breaks and reclaims on both sides',(
  assert.equal(a.interaction([cross],100,-1).label,'Swept & reclaimed');assert.equal(a.interaction([away],100,-1).label,'Broken');
  assert.equal(a.interaction([away],100,1,true).label,'Partial history');
 });
+test('a session opening beyond a previous level is distinct from a break during the day',()=>{
+ const api=desk(),open={o:94,l:93,h:98,c:96,t:1},back={o:96,l:95,h:105,c:102,t:2};
+ assert.equal(api.interaction([open],100,-1).label,'Opened below');
+ assert.equal(api.interaction([open,back],100,-1).label,'Reclaimed');
+ assert.equal(api.interaction([back,open],100,-1).label,'Broken');
+});
+test('M5 cannot be inferred from older feeds and an old calendar cannot confirm a quiet day',()=>{
+ const api=desk();
+ const sample='symbol,timeframe,last_time,current_price,filename,server_utc_offset_min\nSPX500,M15,2026.12.11 18:15,7100,SPX500_M15_RSI.csv,120';
+ api.ingest('x',sample);api.buildModel();api.store.hasNews=true;api.store.newsComplete=false;
+ assert.equal(api.calendarCurrent(),false);
+ assert.equal(api.signals(api.get()[0])[3].name,'Missing');
+ assert.equal(api.store.version,'');
+});

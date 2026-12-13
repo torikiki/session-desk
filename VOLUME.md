@@ -6,7 +6,7 @@ The checker uses the instrument's own MT5 feed. Explicit `tick_volume` or `tickv
 
 The ratio divides the target candle's volume by the arithmetic mean for the same broker-clock slot in 14 previous trading sessions. It excludes the target day, skips absent slots and invalid volumes, and never reports a 14-session ratio from a smaller sample. Zero current volume is valid; a zero mean is not divisible. Stale data pauses live comparisons. A labelled snapshot can show the last confirmed candle and its own historical comparison. A clock mismatch withholds the ratio.
 
-The checker prefers the finest available timeframe and remembers a manual selection. It uses live MT5 candles for its target. It can derive M30 from adjacent M15 bars. M5 requires a live M5 series.
+The checker prefers the finest timeframe with a complete baseline and remembers a manual selection. It uses live MT5 candles for its target. It can derive M30 from adjacent M15 bars. M5 requires a live M5 series.
 
 Service 1.42 can supply matched M5 volume counts in the bundle for the latest two broker-hour slots. The rank counts strictly lower volumes among 14 unique matches. Ties are excluded. For a short tick-volume baseline, the website calls the JWT-verified Supabase Edge Function in `supabase/functions/volume-baseline/index.js`. For one instrument and broker-clock interval, the function returns up to 14 prior session volumes within the preceding 45 calendar days. It reads the existing history CSVs on the server. It prefers native bars and can sum contiguous finer bars. The website merges results by timestamp, preferring live-bundle values on overlap. Storage policies and the MT5 uploader need no changes.
 
