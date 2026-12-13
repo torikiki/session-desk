@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html lang="en"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>MT5 Session Desk</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@600&display=swap">
@@ -566,13 +566,122 @@ button, select { font: inherit; color: inherit; }
   .alignment-timeframes { grid-template-columns:repeat(2,minmax(0,1fr)); row-gap:12px; }
   .volume-value > strong { font-size:38px; }
 }
+/* Session overview */
+.top .sub {display:none}
+.status {line-height:1.75; font-size:12px}
+.status b {color:var(--ink)}
+.read-stamp {float:right; margin-left:12px; color:var(--ink2)}
+.feed-gap {display:inline-block; margin-left:12px; color:var(--warn)}
+.feed-gap summary {cursor:pointer; font-weight:600}
+.feed-gap[open] {display:block; margin:4px 0}
+.feed-gap div {padding:8px 12px; background:var(--sunk); color:var(--ink2); border-radius:6px}
+.feed-gap a {color:var(--accent)}
+.watch-signals {display:grid; grid-template-columns:repeat(4,1fr); gap:5px; width:100%; font:600 12px var(--f-text); color:var(--ink2)}
+.watch-signals > span {display:flex; align-items:center; justify-content:space-between; gap:2px}
+.watch-signals small {color:var(--ink2); font:500 11px var(--f-data)}
+.watch-age {font-size:11px}
+.market-summary-meta {color:var(--ink2)}
+.market-summary-title .chip {white-space:normal; line-height:1.25}
+.market-tab-panel .inst>.px,.market-tab-panel .inst>.fresh,.market-tab-panel[data-panel="levels"] .lv>h3 {display:none}
+.score .chip {margin-right:5px; font-size:11px; vertical-align:middle}
+.alignment-strip {padding:15px 0; gap:15px; grid-template-columns:1fr 1fr}
+.alignment-timeframes {grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px}
+.alignment-tf {gap:4px}
+.alignment-tf b {font-weight:600}
+.alignment-tf small {line-height:1.35; overflow-wrap:anywhere}
+.quick b {font:600 15px var(--f-data); letter-spacing:-.03em}
+.quick .alignment-tf:last-child b {font-family:var(--f-text)}
+.desk-study {border-top:1px solid var(--line); padding-top:16px; display:flex; flex-direction:column; gap:12px}
+.desk-study h4 {font:600 17px var(--f-head); margin:0}
+.desk-study small, .desk-study p {font:400 12px/1.45 var(--f-text); color:var(--ink2); margin:0}
+.study-head,.study-controls {display:flex; flex-wrap:wrap; gap:5px; align-items:baseline; justify-content:space-between}
+.study-controls {align-items:center; font-size:13px; color:var(--ink2)}
+.study-controls .volume-tabs button {font:500 13px var(--f-data); min-width:46px}
+.study-grid,.visit-grid {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px}
+.study-grid>div {display:flex; flex-direction:column; gap:6px; background:var(--sunk); border-radius:8px; padding:13px}
+.study-grid strong {font:500 21px/1.4 var(--f-data); letter-spacing:-.04em}
+.study-grid span {font-size:13px}
+.freq {height:4px; background:var(--line); border-radius:4px; overflow:hidden}
+.freq i {display:block; height:100%}
+.freq .higher {background:var(--up)}
+.freq .lower {background:var(--down)}
+.visit-grid {gap:0 18px}
+.visit {display:flex; align-items:baseline; justify-content:space-between; gap:6px; font-size:13px; padding:9px 0; border-top:1px solid var(--line)}
+.visit b {text-align:right; font-weight:500; color:var(--ink2)}
+.visit small {display:block; font:400 11px/1.6 var(--f-data)}
+.visit .crossed {color:var(--warn)}
+.visit .reclaimed {color:var(--accent)}
+.visit .tested {color:var(--ink)}
+.volume-value .rank {display:block; color:var(--accent); margin:4px 0; font-size:14px; font-weight:500}
+.mobile-signals {display:none}
+@media(min-width:1200px){
+  .market-jump:not(.calendar) {position:relative; gap:10px; min-height:86px}
+  .watch-price {position:absolute; right:12px; top:12px; font-size:14px}
+  .market-nav {gap:6px}
+  .alignment-strip {padding:0 0 18px;gap:20px}
+  .alignment-strip .quick {border-left:1px solid var(--line); padding-left:20px}
+  .market-tab-panel .desk-study {margin-top:auto}
+  .market-tab-panel .inst {gap:16px}
+  .market-tab-panel .tfm td {padding-block:12px}
+  .market-fold-body {row-gap:16px}
+  .market-summary {padding-block:14px}
+}
+@media(min-width:1200px) and (max-width:1450px), (max-width:560px){
+  .visit-grid {grid-template-columns:1fr}
+  .visit {padding:7px 0}
+  .visit span small {display:inline; margin-left:7px}
+}
+@media(max-width:1199px){
+  .market-fold:not([open]) .mobile-signals {display:block; min-width:0; max-width:225px}
+  .alignment-strip {display:flex; gap:14px}
+  .alignment-strip .quick {border-top:1px solid var(--line); padding-top:13px}
+  .market-summary-title .chip {font-size:11px}
+  .market-summary-main {flex:1}
+  .read-stamp {float:none; margin:0 0 0 10px}
+}
+@media(max-width:600px){
+  .top h1 {font-size:22px}
+  .clock-t {font-size:20px}
+  .top {gap:5px}
+  .market-summary {gap:6px}
+  .market-summary-price strong {font-size:17px}
+  .market-summary-price .chg {font-size:10px}
+  .market-summary-meta {font-size:11px}
+  .watch-signals {font-size:11px; gap:4px}
+  .watch-signals small {font-size:10px}
+  .status {font-size:11px;line-height:1.55}
+  .feed-gap {display:block; margin:4px 0 0}
+  .read-stamp {display:none}
+  .alignment-timeframes {gap:7px}
+  .alignment-tf small {font-size:11px}
+  .alignment-tf b {font-size:13px;overflow-wrap:anywhere}
+  .alignment-tf small:last-child {font-size:10.5px}
+  .study-grid>div {padding:10px}
+  .study-grid strong {font-size:19px}
+  .study-grid span {font-size:12px}
+  .market-tab-panel .ladder {font-size:11px;min-width:0;table-layout:auto}
+  .market-tab-panel .ladder td,.market-tab-panel .ladder th {padding-inline:3px}
+  .market-tab-panel .ladder td:first-child {white-space:normal}
+  .volume-tabs button {min-height:36px}
+  .volume-top {gap:8px}
+  .volume-value .rank {font-size:13px}
+}
+@media(max-width:370px){
+  .alignment-timeframes {grid-template-columns:repeat(2,minmax(0,1fr));row-gap:10px}
+  .market-fold:not([open]) .mobile-signals {max-width:155px}
+  .watch-signals {gap:2px; font-size:10px}
+  .watch-signals small {font-size:9px}
+  .study-grid strong {font-size:16px}
+  .market-summary-price .chg {max-width:92px}
+  .tfm {font-size:11px}
+}
 </style>
 
 <div class="wrap">
   <header class="top">
     <div>
       <h1>MT5 Session Desk</h1>
-      <p class="sub">A multi-timeframe read of your MT5 RSI / ATR exports.</p>
+      <p class="sub">Session overview · All display times in Rome unless marked</p>
     </div>
     <div class="clock" aria-label="Current time in Rome">
       <span class="clock-t" id="clock">--:--:--</span><span class="clock-l">Rome</span>
@@ -627,6 +736,10 @@ button, select { font: inherit; color: inherit; }
     <details class="dashboard-help">
       <summary>How to read this dashboard</summary>
       <div class="dashboard-help-content">
+    <p><b>Trading summary.</b> ▲ and ▼ mean price and RSI agree above the moving average and 50, or below both. ◆ means mixed and a dash indicates a missing reading. A bias needs H4 and H1 agreement. With a bias, the 15m column shows ✓ for clear or ! when RSI is on the other side of 50 or its three-bar change opposes the bias by more than 0.05. Without agreement it shows M15 direction. An opposing 5m direction is labelled pullback. Room uses the nearest displayed level in the bias direction, falling back to H4 then the upper level. The detailed panel shows both sides.</p>
+    <p><b>Data status.</b> Fetched shows the browser's last successful read. Bar time is the candle open. MT5 service 1.42 also supplies the quote and export times, broker schedule, version and calendar status. Older feeds use a weekend estimate and bar age. Snapshot readings describe the last export. The volume snapshot uses the last confirmed candle and excludes the unfinished tail.</p>
+    <p><b>Historical movement.</b> From the start of the displayed M15 interval to the configured cut-off (default 23:00 broker time), each prior weekday contributes its highest rise and deepest fall from that interval's open. We take up to 60 complete matches in the prior 150 calendar days and require 20. Both sides can be reached in one session. The percentage is the share that reached at least the selected distance. The window uses the same broker hours across history. Historical DST changes may shift it relative to New York. The Rome label reflects the displayed session. These are historical frequencies, not forecasts.</p>
+    <p><b>Level interactions.</b> We scan completed M15 candles in the broker day, after London opens for the Asian range. Consecutive touches count as one visit. A close beyond a level breaks it. A wick through and close back inside on the same candle is a sweep and reclaim. A later close back inside reverses a break. Times show the relevant candle's opening time in Rome. Missing intervals are flagged. The current candle can move the live map before it changes the confirmed history.</p>
     <p><b>How the lean is scored.</b> Each timeframe votes on three things: price above or below its moving average, RSI above 55 or below 45, and the direction of the RSI slope (half weight). D1 counts 3×, H4 2×, H1 1.5×, M15 1×. A score of +30 or more reads as leaning up, −30 or less as leaning down, anything between as mixed.</p>
     <p id="bar-range-help"><b>Bar range.</b> A typical high-to-low distance for one full candle. Across the last 100 bars before the latest one, each range is divided by the ATR 14 available at its open. The 25th and 75th percentiles are then scaled by the latest ATR 14. A dash means fewer than 20 usable samples or no usable ATR. The range describes size in either direction.</p>
     <p><b>Previous day and week bars.</b> The band runs from that period’s low to its high, the tick marks its close and the dot is the current price. The week comes from the W1 bar, or from D1 bars when W1 is not in the bundle.</p>
@@ -650,7 +763,7 @@ const MA_RE = /^(sma|ema|smma|lwma|wma)_?\d+$/;
 const ROME = 'Europe/Rome';
 const $ = id => document.getElementById(id);
 
-const store = { summary: new Map(), series: new Map(), lastRead: null, news: [], hasNews: false, serverOffMin: NaN };
+const store = { ...feedFields(), lastRead:null };
 const CLOUD_URL = 'https://rzxlwvuvakndsjbgveup.supabase.co/storage/v1/object/public/session-desk/session_desk_bundle.csv';
 const CLOUD_EVERY_S = 60;
 // Public anonymous client key for the JWT-verified baseline endpoint.
@@ -779,6 +892,78 @@ function parseTime(s) {
   return NaN;
 }
 
+function feedFields(){
+  return {summary:new Map(),series:new Map(),news:[],hasNews:false,serverOffMin:NaN,
+    exported:NaN,version:'',endHour:23,newsTime:NaN,newsComplete:null,moves:new Map(),ticks:new Map()};
+}
+function loadExtras(cols,rows) {
+  if(cols.includes('news_utc')){
+    store.newsTime=parseTime(rows[0]?.news_utc);
+    store.newsComplete=rows[0]?.news_complete==='1';
+    return true;
+  }
+  if(!cols.includes('slot_epoch')) return false;
+  const ticks=cols.includes('m5_ticks'), data=ticks?store.ticks:store.moves;
+  for(const row of rows){
+    const key=normKey(row.symbol), t=parseTime(row.slot_epoch);
+    if(!key || !Number.isFinite(t)) continue;
+    if(!data.has(key)) data.set(key,new Map());
+    const v=num(row.m5_ticks), up=num(row.up_move), down=num(row.down_move);
+    if(ticks && Number.isSafeInteger(v) && v>=0) data.get(key).set(t,v);
+    if(!ticks && Number.isFinite(up+down) && Math.min(up,down)>=0) data.get(key).set(t,{t,up,down});
+  }
+  return true;
+}
+function weekendAt(now){
+  const ny=new Date(wallOf(new Date(now),'America/New_York'));
+  const d=ny.getUTCDay(), h=ny.getUTCHours();
+  return d===6 || (d===5 && h>=17) || (d===0 && h<17);
+}
+function freshness(views,summary,now,off){
+  const newest=Math.max(...views.map(v=>Number.isFinite(v.lastTime)?v.lastTime:-Infinity));
+  const shortest=Math.min(...views.filter(v=>Number.isFinite(v.lastTime)).map(v=>TF_MIN[v.tf]||60));
+  const quote=summary?.tickTime, hasQuote=Number.isFinite(quote) && quote>0;
+  const last=hasQuote ? quote : newest, age=now+off-last;
+  const exportAge=now-store.exported;
+  const recentStatus=Number.isFinite(exportAge) && exportAge>=-60000 && exportAge<=180000;
+  const closed=recentStatus && summary?.session==='closed';
+  const weekend=weekendAt(now) && !(recentStatus && summary?.session==='open');
+  const clock=age < -60000 || exportAge < -60000 || newest>now+off+60000;
+  const old= !Number.isFinite(age) || age>(hasQuote?180000:(shortest+3)*60000) ||
+    now+off-newest>(shortest+3)*60000 || exportAge>180000;
+  const state=clock?'Clock mismatch':closed?'Market closed':weekend?'Weekend':old?'Feed delayed':hasQuote?'Current':'Latest bar';
+  const stale=clock||closed||weekend||old;
+  const at=Number.isFinite(last)?fmtWall(last+cfg.offsetH*3600e3,stale)+' Rome':'Unavailable';
+  const stamp=state+' · '+(hasQuote?'Quote ':'Bar ')+at;
+  return {newest,age,stale,state,stamp,closed:closed||weekend};
+}
+function calendarCurrent(){
+  if(!store.hasNews || store.newsComplete===false) return false;
+  const at=Number.isFinite(store.newsTime)?store.newsTime:store.exported;
+  return Number.isFinite(at)?Date.now()-at<=300000 && at<=Date.now()+60000:model.some(m=>!m.stale);
+}
+function m5State(m){
+  const five=m.views.find(v=>v.tf==='M5');
+  if(!five || !five.hasSeries) return 'Missing';
+  if(!Number.isFinite(five.lastTime) || five.lastTime<m.newest || (!m.stale && volumeNow()-five.lastTime>8*60000)) return 'Delayed';
+  if(!Number.isFinite(five.rsi) || !five.ma) return 'Warming up';
+  return '';
+}
+function feedStatus(){
+  if(!model.length) return 'Waiting for MT5 bars';
+  const missing=model.filter(m=>m5State(m)), closed=model.every(m=>m.closed);
+  const title=closed?(model.every(m=>m.state==='Weekend')?'Weekend snapshot':'Markets closed'):
+    model.some(m=>m.stale)?'Check feed':Number.isFinite(store.exported)?'MT5 connected':'Latest bars';
+  const last=Math.max(...model.map(m=>m.newest));
+  const bar=Number.isFinite(last)?fmtWall(last+cfg.offsetH*3600e3,true):'—';
+  const stamp=Number.isFinite(store.exported)?fmtWall(wallOf(new Date(store.exported),ROME),true):'unknown';
+  const tag=store.version?'MT5 '+esc(store.version):'MT5 version unknown';
+  const detail=missing.length?missing.map(m=>esc(m.label)+' · '+m5State(m)).join(' &nbsp; / &nbsp; '):'';
+  return '<b>'+title+'</b> · Last bar '+bar+' Rome · Export '+stamp+' · '+tag+
+   (missing.length?'<details class="feed-gap"><summary>M5 unavailable on '+missing.length+'/'+model.length+' markets</summary><div>'+detail+
+   '<br>Check the MT5 service and M5 history. <a href="https://github.com/torikiki/session-desk/blob/main/MT5.md" target="_blank" rel="noopener">Exporter setup</a></div></details>':' · M5 included');
+}
+
 /* A phone bundle is several export files in one, each introduced by a "#FILE name" line. */
 function ingest(name, text) {
   if (!/^\uFEFF?#FILE /.test(text)) return ingestOne(name, text);
@@ -792,6 +977,7 @@ function ingestOne(name, text) {
   const { cols, rows } = parseCSV(text);
   const has = c => cols.includes(c);
 
+  if(loadExtras(cols,rows)) return null;
   if (has('event') && has('importance')) {           // news_calendar.csv (may be header-only: nothing scheduled)
     store.news = rows.map(r => {
       const syms = (r.symbols || '').split('|').map(x => x.trim()).filter(Boolean);
@@ -806,13 +992,17 @@ function ingestOne(name, text) {
   if (has('symbol') && has('timeframe')) {           // latest_rsi_summary.csv
     store.summary.clear();
     store.serverOffMin = num(rows[0].server_utc_offset_min);
+    store.version = rows[0].exporter || '';
+    store.exported = parseTime(rows[0].export_utc);
+    const cut=num(rows[0].end_hour);
+    store.endHour = Number.isInteger(cut) && cut>=1 && cut<=24 ? cut : 23;
     for (const r of rows) {
       const tf = String(r.timeframe || '').toUpperCase().replace(/^PERIOD_/, '');
       if (!r.symbol || !tf) continue;
       const fm = (r.filename || '').match(FILE_RE);
       const key = fm ? normKey(fm[1]) : normKey(r.symbol);
       store.summary.set(key + '|' + tf, {
-        key, tf, symbol: r.symbol,
+        key, tf, symbol: r.symbol, tickTime:parseTime(r.tick_time), session:r.market_session,
         lastTime: parseTime(r.last_time), lastClose: num(r.last_close), price: num(r.current_price),
         rsi: num(r.rsi_14), slope: num(r.rsi_slope), zone: r.rsi_zone || '', atr: num(r.atr_14), status: r.bar_status || '',
         pdh: num(r.prev_day_high), pdl: num(r.prev_day_low), pdc: num(r.prev_day_close), pdDate: r.prev_day_date || '',
@@ -918,10 +1108,8 @@ function buildModel() {
     }
     const lean = max ? Math.round(100 * score / max) : null;
 
-    const newest = Math.max(...views.map(v => Number.isFinite(v.lastTime) ? v.lastTime : -Infinity));
-    const minTf = Math.min(...tfs.map(tf => TF_MIN[tf] || 60));
-    const age = Number.isFinite(newest) ? nowRome - (newest + off) : NaN;
-    return { key: s.key, label: s.label, dec, views, price, pd, pw, lean, newest, age, stale: age > Math.max(45, minTf * 3) * 60000 };
+    const timing=freshness(views,anySum,Date.now(),Number.isFinite(store.serverOffMin)?store.serverOffMin*60000:nowRome-Date.now()-off);
+    return { key:s.key,label:s.label,dec,views,price,pd,pw,lean,...timing };
   });
 }
 
@@ -967,10 +1155,13 @@ function renderNews() {
   }
   const all = newsView(), day0 = Math.floor(wallOf(new Date(), ROME) / DAY) * DAY;
   const list = cfg.newsWeek ? all : all.filter(n => n.w < day0 + 2 * DAY);
+  const verified=calendarCurrent();
   const next = all.find(n => !n.allDay && n.diff > 0);
   sub.textContent = next ? `Next: ${fmtWall(next.w, next.w >= day0 + DAY)} Rome, ${next.cur} ${next.name}, ${until(next.diff)}` : 'Nothing more scheduled in the next 7 days';
+  if(!verified) sub.textContent='Calendar unverified · check MT5';
   btn.hidden = all.length === all.filter(n => n.w < day0 + 2 * DAY).length && !cfg.newsWeek;
   btn.textContent = cfg.newsWeek ? 'Show 2 days' : 'Show 7 days';
+  if (!verified && !list.length) { body.innerHTML='<p class="news-empty">Waiting for a fresh calendar update.</p>';return; }
   if (!list.length) { body.innerHTML = `<p class="news-empty">No high-impact releases for your symbols ${cfg.newsWeek ? 'in the next 7 days' : 'today or tomorrow'}.</p>`; return; }
   let html = '<div class="news-wrap"><table class="newst"><thead><tr><th scope="col">Rome</th><th scope="col">Cur</th><th scope="col">Event</th><th scope="col" class="n">Forecast</th><th scope="col" class="n sm-hide">Previous</th><th scope="col" class="n">Actual</th><th scope="col" class="sm-hide">Status</th></tr></thead><tbody>', last = null;
   for (const n of list) {
@@ -1050,8 +1241,11 @@ function rowHTML(m, v, unit) {
   }
   return `<tr><td><span class="tfl">${esc(v.tf)}</span></td><td>${rsi}</td><td>${sl}</td><td><span class="bar-range">${band}</span><small class="indicator-atr">ATR ${fmt(atr, unit.decimals)}</small></td><td>${ma}</td></tr>`;
 }
+let expandedVolume='';
 function renderCards() {
   const el = $('cards');
+  const details=el.querySelector('details.market-fold[open] .volume-method');
+  if(details) expandedVolume=details.open?cfg.openSymbol:'';
   if (!model.length) {
     el.innerHTML = `<div class="empty">${cloudOn ? 'The Supabase bundle has no instruments in it.' : esc(cloudErr || 'Loading live data from Supabase…')}</div>`;
     return;
@@ -1060,11 +1254,10 @@ function renderCards() {
   el.innerHTML = model.map(m => {
     const chg = m.pd && Number.isFinite(m.pd.c) && Number.isFinite(m.price) ? 100 * (m.price - m.pd.c) / m.pd.c : NaN;
     const chgH = Number.isFinite(chg) ? `<span class="chg ${chg >= 0 ? 'c-up' : 'c-down'}">${chg >= 0 ? '▲ +' : '▼ −'}${Math.abs(chg).toFixed(2)}% vs prev close</span>` : '';
-    const fresh = Number.isFinite(m.age)
-      ? `<div class="fresh${m.stale ? ' stale' : ''}">${m.stale ? '⚠ Old data. ' : ''}Last bar ${fmtWall(m.newest + off, m.age > 12 * 3600e3)} Rome, ${ago(Math.max(0, m.age))}</div>` : '';
+    const fresh = `<div class="fresh${m.stale ? ' stale' : ''}">${esc(m.stamp)}</div>`;
     const unit = distanceUnit(m.label, m.dec);
     return `<article class="inst">
-      <div class="inst-head"><h2>${esc(m.label)}</h2>${leanChip(m.lean)}</div>
+      <div class="inst-head"><h2>${esc(m.label)}</h2>${biasChip(m)}</div>
       <div class="px"><span class="price">${fmt(m.price, m.dec)}</span>${chgH}</div>
       ${fresh}
       ${newsLine(m, nlist, nday0)}
@@ -1074,7 +1267,7 @@ function renderCards() {
         <thead><tr><th scope="col">TF</th><th scope="col">RSI 14</th><th scope="col">Slope</th><th scope="col" aria-describedby="bar-range-help" title="Typical high-to-low distance of one candle. ATR 14 below.">Bar range<br>(${unit.label})</th><th scope="col">vs MA</th></tr></thead>
         <tbody>${m.views.map(v => rowHTML(m, v, unit)).join('')}</tbody>
       </table></div>
-      <div class="score">${m.lean == null ? 'Not enough data to score.' : `Structure score <span class="num ${m.lean > 0 ? 'score-positive' : m.lean < 0 ? 'score-negative' : 'score-neutral'}">${m.lean > 0 ? '+' : m.lean < 0 ? '−' : ''}${Math.abs(m.lean)}</span> on a −100 to +100 scale.`}</div>
+      <div class="score">${m.lean == null ? 'Not enough data to score.' : `${leanChip(m.lean)} Structure score <span class="num ${m.lean > 0 ? 'score-positive' : m.lean < 0 ? 'score-negative' : 'score-neutral'}">${m.lean > 0 ? '+' : m.lean < 0 ? '−' : ''}${Math.abs(m.lean)}</span> on a −100 to +100 scale.`}</div>
     </article>`;
   }).join('');
 }
@@ -1112,7 +1305,7 @@ function roomOf(m) {
   let asia = null;
   if (intra && (TF_MIN[intra.tf] || 60) <= 60) {
     const dur = (TF_MIN[intra.tf] || 15) * 6e4;
-    const endWall = Math.min(wallOf(new Date(), ROME), lastBar.t + off + dur);
+    const endWall = Math.min(wallOf(new Date(), ROME), lastBar.t + off + (m.stale?0:dur));
     const day0 = Math.floor((lastBar.t + off) / DAY) * DAY, dd = new Date(day0);
     const lonWall = wallOf(new Date(zonedToInstant(dd.getUTCFullYear(), dd.getUTCMonth() + 1, dd.getUTCDate(), 8, 0, 'Europe/London')), ROME);
     const inA = intra.bars.filter(b => b.t + off >= day0 && b.t + off + dur <= lonWall + 1);
@@ -1163,18 +1356,241 @@ function alignmentOf(m) {
   const opposing = !!(bias && v15 && ((Number.isFinite(v15.rsi) && bias * (v15.rsi - 50) < 0) || (Number.isFinite(v15.slope) && bias * v15.slope < -0.05)));
   return { view, direction, bias, opposing, missing: h4 == null || h1 == null };
 }
+function signals(m){
+  const a=alignmentOf(m);
+  return [['H4','4H','Bias'],['H1','1H','Context'],['M15','15m','Veto'],['M5','5m','Timing']].map(([tf,label,role])=>{
+    const v=a.view(tf), dir=a.direction(v);
+    let name=dir===1?'Bullish':dir===-1?'Bearish':dir===0?'Mixed':'Missing';
+    let tone=dir===1?'c-up':dir===-1?'c-down':'', mark=dir===1?'▲':dir===-1?'▼':dir===0?'◆':'–';
+    let detail=v?.ma?((m.price>=v.ma.value?'Above ':'Below ')+v.ma.name.replace('_',' ').toUpperCase()):'No data';
+    if(tf==='M15' && a.bias){
+      if(!Number.isFinite(v?.rsi) || !Number.isFinite(v?.slope)){
+        name='Unknown';mark='–';tone='';detail='RSI incomplete';
+      } else {
+        name=a.opposing?'Opposing':'Clear'; mark=a.opposing?'!':'✓';
+        tone=a.opposing?'alignment-warn':'c-up';
+        detail='RSI '+v.rsi.toFixed(1)+' '+(v.slope>0?'↑':v.slope<0?'↓':'→');
+      }
+    }
+    if(tf==='M5'){
+      const issue=m5State(m);
+      if(issue){name=issue;mark='–';tone='';detail=issue==='Missing'?'No M5 bars':'Check feed';}
+      else if(a.bias && dir===-a.bias){name='Pullback';tone='alignment-warn';}
+    }
+    return {tf,label,role,name,tone,mark,detail};
+  });
+}
+function watchSignals(m){
+  return '<span class="watch-signals">'+signals(m).map(x=>'<span class="'+x.tone+'" title="'+x.label+' '+x.role+' · '+x.name+'"><small>'+x.label+'</small> '+x.mark+'</span>').join('')+'</span>';
+}
+function quickVolume(m){
+  const {tf,result}=chosenVolume(m);
+  const value=result.state==='ready'?result.ratio.toFixed(2)+'×':'—';
+  return '<small>Volume · '+tf+'</small><b>'+value+'</b><small>'+(result.snapshot?'Snapshot':result.mode==='forming'?'Forming':result.state==='ready'?'Last close':result.state==='history'?result.samples.length+'/14 sessions':'Unavailable')+'</small>';
+}
 function alignmentHTML(m) {
-  const a = alignmentOf(m);
-  const headline = m.stale ? 'Old data' : a.missing ? 'Incomplete alignment' : a.bias > 0 ? 'Bullish bias' : a.bias < 0 ? 'Bearish bias' : 'Mixed alignment';
-  const note = m.stale ? 'Check the latest export' : a.opposing ? '15m momentum opposing' : a.bias ? '4H + 1H aligned' : '4H + 1H not aligned';
-  const tiles = [['H4','4H','Bias'],['H1','1H','Context'],['M15','15m','Veto'],['M5','5m','Timing']].map(([tf,label,role]) => {
-    const v = a.view(tf), dir = a.direction(v);
-    const title = !v ? 'No data' : tf === 'M15' && a.opposing ? 'Opposing' : dir === 1 ? 'Bullish' : dir === -1 ? 'Bearish' : dir === 0 ? 'Mixed' : 'Incomplete';
-    const detail = v && v.ma ? `${m.price >= v.ma.value ? 'Above' : 'Below'} ${v.ma.name.replace('_',' ').toUpperCase()}` : 'Not in export';
-    const tone = tf === 'M15' && a.opposing ? 'alignment-warn' : dir === 1 ? 'c-up' : dir === -1 ? 'c-down' : '';
-    return `<div class="alignment-tf"><small>${label} · ${role}</small><b class="${tone}">${title}</b><small>${esc(detail)}</small></div>`;
-  }).join('');
-  return `<section class="alignment-strip" aria-label="Timeframe alignment"><div class="alignment-verdict"><h3 class="${!m.stale && a.bias ? a.bias > 0 ? 'c-up' : 'c-down' : ''}">${headline}</h3><span class="${a.opposing ? 'alignment-warn' : ''}">${note}</span></div><div class="alignment-timeframes">${tiles}</div></section>`;
+  const a=alignmentOf(m),r=roomOf(m), unit=distanceUnit(m.label,m.dec);
+  const pair=r?ladderOf(m,r):{above:[],below:[]};
+  const down=a.bias<0 || (!a.bias && a.direction(a.view('H4'))===-1);
+  const level=down?pair.below[0]:pair.above.at(-1);
+  const used=r?.day && r.atr>0?Math.round(100*(r.day.h-r.day.l)/r.atr):null;
+  const news=newsView().find(n=>!n.allDay && n.diff>0 && n.keys.includes(m.key));
+  const ok=calendarCurrent();
+  const tile=(title,value,detail,tone='')=>'<div class="alignment-tf"><small>'+esc(title)+'</small><b class="'+tone+'">'+esc(value)+'</b><small>'+esc(detail)+'</small></div>';
+  const inputs=signals(m).map(x=>tile(x.label+' · '+x.role,x.name,x.detail,x.tone)).join('');
+  const vol='<div class="alignment-tf" data-quick-vol>'+quickVolume(m)+'</div>';
+  const room=tile('Room '+(down?'below':'above'),level?signedUnit(unit,level.v-m.price):'—',level?.names.join(' · ')||'No level');
+  const range=tile('Daily ATR',used==null?'—':used+'%',m.stale?'At snapshot':'Range used',used>=85?'alignment-warn':'');
+  const next=tile('Next news',!ok?'Unverified':news?until(news.diff):'None listed',!ok?'Check calendar':news?news.cur+' · '+hhmm(news.w)+' Rome':'In calendar',ok && news?.diff<=1800000?'alignment-warn':'');
+  return '<section class="alignment-strip" aria-label="Trading summary"><div class="alignment-timeframes">'+inputs+'</div><div class="alignment-timeframes quick">'+vol+room+range+next+'</div></section>';
+}
+function biasChip(m){
+  const a=alignmentOf(m), text=a.missing?'Incomplete':a.bias>0?'Bullish':a.bias<0?'Bearish':'Mixed';
+  const veto=a.bias?signals(m)[2].name:'';
+  return '<span class="chip '+(m.stale?'mixed':a.bias>0?'up':a.bias<0?'down':'mixed')+'">'+(m.stale?'Snapshot · ':'')+text+
+   (veto==='Opposing'?' · 15m veto':veto==='Unknown'?' · 15m ?':'')+'</span>';
+}
+// Confirm a break only with a finished M15 close. Count consecutive touches as one visit.
+function interaction(bars,level,side,partial=false){
+  if(!bars.length || !Number.isFinite(level)) return {label:'Awaiting bars',tone:''};
+  let visits=0, touching=false, outside=false, state='', last=null;
+  for(const b of bars){
+    const touch=b.l<=level && level<=b.h;
+    const through=side>0?b.h>level:b.l<level;
+    const beyond=(b.c-level)*side>0, inside=(b.c-level)*side<0;
+    if(touch && !touching) visits++;
+    touching=touch;
+    if(beyond){
+      if(!outside){state='Broken';last=b.t;}
+      outside=true;
+    } else if(inside && outside){
+      state='Reclaimed';last=b.t;outside=false;
+    } else if(inside && through && touch){
+      state='Swept & reclaimed';last=b.t;
+    } else if(touch){
+      if(!state || state.startsWith('Tested')) state='Tested';
+      if(state==='Tested') last=b.t;
+    }
+  }
+  const label=state==='Tested'?'Tested ×'+visits:state || (partial?'Partial history':'Untouched');
+  return {label,visits,last,partial,tone:outside?'crossed':state.includes('eclaimed')?'reclaimed':visits?'tested':''};
+}
+function interactionHTML(m,r){
+  const series=seriesOf(m,'M15'), header='<div class="study-head"><h4>Level interactions</h4><small>Closed M15 · session</small></div>';
+  if(!series?.bars.length) return header+'<p>Waiting for M15 history.</p>';
+  const all=series.bars, tail=all.at(-1), start=Math.floor(tail.t/DAY)*DAY, offset=cfg.offsetH*3600e3;
+  const closed=all.filter(b=>b.t>=start && (b.t<tail.t || (m.views.find(v=>v.tf==='M15')?.status==='closed' && b.t+quarter<=volumeNow())));
+  const levels=[['Prev day',m.pd,start],['Asian',r.asia,r.asia?.lonWall-offset],['Prev week',m.pw,start]];
+  const rows=[];
+  for(const [name,band,from] of levels){
+    if(!band) continue;
+    const bars=closed.filter(b=>b.t>=from);
+    const partial=all[0].t>from || bars.some((b,i)=>!Number.isFinite(b.range) || (i>0 && b.t-bars[i-1].t!==quarter));
+    for(const side of [1,-1]){
+      const v=side===1?band.h:band.l;
+      if(!Number.isFinite(v)) continue;
+      const result=name==='Asian' && band.forming?{label:'Forming',tone:''}:interaction(bars,v,side,partial);
+      const time=result.last?hhmm(result.last+offset):'';
+      const count=result.visits>1 && !result.label.startsWith('Tested')?' · '+result.visits+' visits':'';
+      rows.push('<div class="visit"><span>'+name+(side===1?' high':' low')+'<small>'+fmt(v,m.dec)+'</small></span><b class="'+result.tone+'">'+result.label+
+        '<small>'+time+count+(result.partial && result.label!=='Partial history'?' · partial':'')+'</small></b></div>');
+    }
+  }
+  return header+'<div class="visit-grid">'+rows.join('')+'</div><p>'+dayLabel(start)+' broker day · '+(closed.length?'confirmed through '+hhmm(closed.at(-1).t+quarter+offset)+' Rome':'waiting for the first close')+'</p>';
+}
+const quarter=900000, studyCache=new Map();
+const signedUnit=(u,v)=>Number.isFinite(v)?(Math.abs(v)*u.scale).toFixed(u.label==='pts'?0:u.decimals)+' '+u.label:'—';
+function movementSlot(m){
+  const tail=seriesOf(m,'M15')?.bars.at(-1);
+  if(!tail || !Number.isFinite(tail.t) || tail.t%quarter || tail.t+quarter<=m.newest) return null;
+  const target=tail.t, end=Math.floor(target/DAY)*DAY+store.endHour*3600000;
+  return {target,end};
+}
+function recentMoves(bars,target,end){
+  const map=new Map(bars.filter(b=>b.t<target && b.t<bars.at(-1)?.t).map(b=>[b.t,b]));
+  const out=[];
+  for(let i=1;i<=150 && out.length<60;i++){
+    const t=target-i*DAY, open=map.get(t)?.o;
+    if(!(open>0) || [0,6].includes(new Date(t).getUTCDay())) continue;
+    let high=open, low=open, complete=true;
+    for(let k=t;k<end-i*DAY;k+=quarter){
+      const b=map.get(k);
+      if(!b || !Number.isFinite(b.range) || !(b.l>0 && b.l<=b.o && b.h>=b.o)){complete=false;break;}
+      high=Math.max(high,b.h); low=Math.min(low,b.l);
+    }
+    if(complete) out.push({t,up:high-open,down:open-low});
+  }
+  return out;
+}
+function combineMoves(target,...lists){
+  const byTime=new Map();
+  for(const rows of lists) for(const b of rows){
+    if(!b || !Number.isSafeInteger(b.t) || b.t>=target || target-b.t>150*DAY || (target-b.t)%DAY ||
+       !Number.isFinite(b.up) || !Number.isFinite(b.down) || Math.min(b.up,b.down)<0 ||
+       [0,6].includes(new Date(b.t).getUTCDay())) continue;
+    byTime.set(b.t,b);
+  }
+  return [...byTime.values()].sort((a,b)=>b.t-a.t).slice(0,60);
+}
+function movementStats(samples,level){
+  if(samples.length<20) return null;
+  return ['up','down'].map(key=>{
+    const sorted=samples.map(b=>b[key]).sort((a,b)=>a-b);
+    const mid=sorted.length/2, hits=sorted.filter(v=>v+1e-9>=level).length;
+    return {median:(sorted[Math.floor(mid)]+sorted[Math.ceil(mid)-1])/2,hits,percent:Math.round(100*hits/samples.length)};
+  });
+}
+function refreshStudy(m){
+  const article=Array.from($('cards').querySelectorAll('details.market-fold')).find(d=>d.dataset.key===m.key && d.open);
+  const host=article?.querySelector('[data-study]');
+  if(!host) return;
+  const focused=host.contains(document.activeElement);
+  host.innerHTML=movementHTML(m,true);
+  if(focused) host.querySelector('[aria-pressed="true"]')?.focus({preventScroll:true});
+}
+function archiveMoves(m,slot){
+  const key=new URLSearchParams({symbol:m.label,...slot}).toString();
+  const prior=studyCache.get(key);
+  if(prior?.until>Date.now()) return prior;
+  if(studyCache.size>=25) studyCache.delete(studyCache.keys().next().value);
+  const entry={samples:[],state:'loading',until:Date.now()+60000};
+  studyCache.set(key,entry);
+  const url=new URL('/functions/v1/session-moves',CLOUD_URL);
+  url.search=key;
+  fetch(url,{headers:{apikey:VOLUME_ANON_KEY,Authorization:'Bearer '+VOLUME_ANON_KEY},signal:AbortSignal.timeout(20000)})
+    .then(async res=>{
+      if(!res.ok) throw Error();
+      const data=await res.json();
+      if(!Array.isArray(data.samples)) throw Error();
+      entry.samples=data.samples;
+      entry.state='ok'; entry.until=Date.now()+900000;
+    })
+    .catch(()=>{entry.state='offline';entry.until=Date.now()+90000;})
+    .finally(()=>{
+      const latest=model.find(v=>v.key===m.key);
+      if(latest && cfg.openSymbol===m.key) refreshStudy(latest);
+    });
+  return entry;
+}
+function moveChoices(label){
+  if(/^EUR/i.test(label)) return [10,20,30];
+  if(/^USO/i.test(label)) return [0.25,0.5,1];
+  if(/^NDX/i.test(label)) return [50,100,150];
+  if(/^XAU/i.test(label)) return [10,20,40];
+  return [10,20,30];
+}
+function movementHTML(m,active){
+  const slot=movementSlot(m), u=distanceUnit(m.label,m.dec), offset=cfg.offsetH*3600e3;
+  const heading='<h4>Historical movement</h4>';
+  if(!slot) return heading+'<p>Waiting for a matching M15 bar.</p>';
+  const {target,end}=slot;
+  const when=fmtWall(target+offset,true)+'–'+hhmm(end+offset)+' Rome';
+  const title='<div class="study-head">'+heading+'<small>'+(m.stale?'Snapshot · ':'')+when+'</small></div>';
+  if(target>=end) return heading+'<p>Past the '+hhmm(end+offset)+' Rome cut-off for this session.</p>';
+  if(!active) return title;
+  const local=combineMoves(target,store.moves.get(m.key)?.values()||[],recentMoves(seriesOf(m,'M15').bars,target,end));
+  const history=local.length===60 || Math.abs(target-Date.now())>8*DAY ? null : archiveMoves(m,slot);
+  const samples=combineMoves(target,history?.samples||[],local);
+  const choices=moveChoices(m.label), value=choices.includes(cfg.threshold?.[m.key])?cfg.threshold[m.key]:choices[1];
+  const stats=movementStats(samples,value/u.scale);
+  if(!stats) return title+'<p>'+(history?.state==='loading'?'Checking matching sessions…':
+      (history?.state==='offline'?'Archive unavailable. ':'')+samples.length+' of 20 complete sessions needed. '+(!store.version?'MT5 service 1.42 can supply recent history.':''))+'</p>';
+  const tabs=choices.map(x=>'<button type="button" aria-pressed="'+(x===value)+'" data-threshold="'+x+'" data-market="'+esc(m.key)+'">'+x+'</button>').join('');
+  const cells=stats.map((s,i)=>'<div><small>Median '+(i?'downside':'upside')+'</small><strong class="'+(i?'c-down':'c-up')+'">'+signedUnit(u,s.median)+'</strong>'+
+    '<span>'+s.percent+'% reached '+(i?'−':'+')+value+' '+u.label+'</span><div class="freq"><i class="'+(i?'lower':'higher')+'" style="width:'+s.percent+'%"></i></div>'+
+    '<small>'+s.hits+' / '+samples.length+' sessions</small></div>').join('');
+  return title+'<div class="study-controls"><span>Move ≥ '+value+' '+u.label+'</span><div class="volume-tabs" aria-label="Move threshold in '+u.label+'">'+tabs+'</div></div>'+
+    '<div class="study-grid">'+cells+'</div><p>From the M15 open · '+dayLabel(samples.at(-1).t)+' to '+dayLabel(samples[0].t)+
+    (history?.state==='offline'?' · Local samples only':'')+'</p>';
+}
+function tickSamples(m,target,elapsed){
+  const times=store.ticks.get(m.key), samples=[];
+  if(!times || elapsed%5) return samples;
+  for(let i=1;i<=45 && samples.length<14;i++){
+    const t=target-i*DAY;
+    let v=0;
+    for(let k=0;k<elapsed;k+=5){
+      const ticks=times.get(t+k*60000);
+      if(!Number.isFinite(ticks)){v=NaN;break;}
+      v+=ticks;
+    }
+    if(Number.isFinite(v)) samples.push({t,v});
+  }
+  return samples;
+}
+function chosenVolume(m){
+  const available=VOLUME_TFS.filter(tf=>volumeSeries(m,tf));
+  const tf=available.includes(cfg.volumeTf[m.key])?cfg.volumeTf[m.key]:available[0]||'M15';
+  return {tf,result:volumeFor(m,tf)};
+}
+function rankOf(r){
+  if(r.state!=='ready' || r.samples.length!==14) return '';
+  const count=r.samples.filter(v=>v.v<r.current).length;
+  return 'Higher than '+count+' of 14 sessions';
+}
+function syncQuick(m){
+  const box=Array.from($('cards').querySelectorAll('details.market-fold')).find(d=>d.dataset.key===m.key)?.querySelector('[data-quick-vol]');
+  if(box) box.innerHTML=quickVolume(m);
 }
 
 /* ---------- same-time relative volume (pure calculation, broker wall-clock) ---------- */
@@ -1186,7 +1602,7 @@ function volumeComparison(ser, minuteSer, options) {
   if (!bars.length) return { state: 'missing', samples: [], note: 'No dated volume bars.' };
   const tail = bars[bars.length-1], valid = v => Number.isFinite(v) && v >= 0;
   if (tail.t > now + 60000) return { state: 'clock', samples: [], note: 'Bar time is ahead of the clock. Check the broker offset.' };
-  const stale = now - tail.t > Math.max(3 * duration, 15 * 60000);
+  const stale = !options.snapshot && now - tail.t > Math.max(3 * duration, 15 * 60000);
   const finalized = bars.filter(b => b.t + duration <= now && (b.t < tail.t || options.latestClosed));
   const compare = (target, valueAt, mode, elapsed) => {
     const current = valueAt(target), targetDay = Math.floor(target.t/dayMs), slot = ((target.t%dayMs)+dayMs)%dayMs;
@@ -1216,7 +1632,7 @@ function volumeComparison(ser, minuteSer, options) {
   };
   // Compare only contiguous, completed sub-bars from the live feed.
   let liveResult = null;
-  for (const sub of [minuteSer,...(options.subSeries || [])]) {
+  if(!options.snapshot) for (const sub of [minuteSer,...(options.subSeries || [])]) {
     const step = TF_MIN[sub && sub.tf] || 0;
     if (tail.t>now || now>=tail.t+duration || !step || step*60000>=duration ||
         !sub.volumeKind || sub.volumeKind!==ser.volumeKind) continue;
@@ -1240,7 +1656,8 @@ function volumeComparison(ser, minuteSer, options) {
   const target=finalized[finalized.length-1];
   if (!target) return {state:'missing',samples:[],note:'Waiting for a confirmed completed candle.'};
   const result=compare(target,b=>b.v,'closed',duration/60000);
-  result.note='Showing the last completed candle.';
+  if(options.snapshot) result.snapshot=true;
+  result.note=options.snapshot?'Historical comparison only. Live volume is paused.':'Showing the last completed candle.';
   if (result.state==='stale') result.note='Market closed or feed stale. Ratio paused until fresh bars arrive.';
   return result;
 }
@@ -1256,7 +1673,7 @@ function refreshVolumePanel(m) {
   if (!panel) return;
   const open = !!panel.querySelector('details[open]');
   const focusTf = panel.contains(document.activeElement) && document.activeElement.dataset.volumeTf;
-  panel.innerHTML = volumeHTML(m);
+  panel.innerHTML = volumeHTML(m); syncQuick(m);
   if (open) panel.querySelector('details').open = true;
   if (focusTf) panel.querySelector('[data-volume-tf="'+focusTf+'"]')?.focus({preventScroll:true});
 }
@@ -1309,14 +1726,20 @@ function volumeFor(m,tf) {
   const ser=volumeSeries(m,tf);
   const latestClosed=!!(summary && /^(closed|complete|completed)$/i.test(summary.status) && ser && ser.bars.length && summary.lastTime===ser.bars[ser.bars.length-1].t);
   const archive = ser?.volumeKind==='tick' && m.key===cfg.openSymbol
-    ? (target,elapsed)=>archiveSlot(m,tf,target,elapsed) : null;
-  return volumeComparison(ser,seriesOf(m,'M1'),{now:volumeNow(),latestClosed,archive,
+    ? (target,elapsed)=>{
+      const local=tickSamples(m,target,elapsed);
+      if(local.length===14 || Math.abs(target-Date.now())>5*DAY) return {status:'ready',samples:local};
+      const data=archiveSlot(m,tf,target,elapsed);
+      return {status:data.status,samples:[...data.samples,...local]};
+    } : null;
+  const snapshot=m.stale && m.state!=='Clock mismatch';
+  if(m.state==='Clock mismatch') return {state:'clock',samples:[]};
+  return volumeComparison(ser,seriesOf(m,'M1'),{now:volumeNow(),latestClosed,archive,snapshot,
     subSeries:[seriesOf(m,'M5'),seriesOf(m,'M15')]});
 }
 function volumeHTML(m) {
   const available=VOLUME_TFS.filter(tf=>volumeSeries(m,tf));
-  const tf=available.includes(cfg.volumeTf[m.key]) ? cfg.volumeTf[m.key] : available.find(tf=>volumeFor(m,tf).state==='ready') || available[0] || 'M15';
-  const result=volumeFor(m,tf), ser=volumeSeries(m,tf);
+  const {tf,result}=chosenVolume(m), ser=volumeSeries(m,tf);
   const kind=ser && ser.volumeKind;
   const source=kind==='tick' ? 'Broker tick volume' : kind==='real' ? 'Exported traded volume' : 'Export volume · type unspecified';
   const units=kind==='tick' ? 'ticks' : 'units';
@@ -1327,7 +1750,7 @@ function volumeHTML(m) {
   const pct=valid ? Math.round((result.ratio-1)*100) : null;
   const status=valid ? `${Math.abs(pct)}% ${pct>=0 ? 'above' : 'below'} usual` : result.state==='history' ? `${result.samples.length} / 14 sessions` : result.state==='zero' ? 'Zero-volume baseline' : result.state==='stale' ? 'Stale data' : result.state==='clock' ? 'Clock mismatch' : 'Waiting for volume';
   const slot=Number.isFinite(result.target) ? `${fmtWall(result.target,true)}–${hhmm(result.target+TF_MIN[tf]*60000)} · broker time` : 'Same candle time · 14 prior sessions';
-  const state=result.mode==='forming' ? `Forming · first ${result.elapsed} of ${TF_MIN[tf]} min` : 'Last completed candle';
+  const state=result.snapshot?'Snapshot · confirmed close':result.mode==='forming' ? `Forming · first ${result.elapsed} of ${TF_MIN[tf]} min` : 'Last completed candle';
   const notice=result.state==='history' ? `${result.archiveStatus==='loading'?'Checking the history archive…':result.archiveStatus==='offline'?'Archive unavailable. Using the live bundle.':'Available history covers '+result.samples.length+' of 14 matching sessions.'}` : result.state==='zero' ? 'The historical mean is zero, so a ratio cannot be calculated.' : result.note || (result.mode==='forming' ? 'Matched through the last complete interval.' : '');
   let graph='';
   if (valid) {
@@ -1335,10 +1758,10 @@ function volumeHTML(m) {
     const y=v=>145-125*v/max;
     graph=`<svg class="volume-bars" viewBox="0 0 510 185" role="img" aria-label="${esc(`${source}. Current ${n(result.current)} versus mean ${n(result.mean)} across 14 prior sessions. ${ratio}.`)}">`+
       values.map((b,i)=>`<rect x="${10+i*33}" y="${y(b.v).toFixed(2)}" width="21" height="${(145-y(b.v)).toFixed(2)}" rx="3" class="${i===14?'current-volume':'prior-volume'}"><title>${i===14?'Current':fmtWall(b.t,true)}: ${n(b.v)} ${units}</title></rect>`).join('')+
-      `<path d="M5 ${y(result.mean)}H503" class="volume-mean"/><text x="8" y="${y(result.mean)-7}" class="volume-mean-label">avg ${n(result.mean)}</text><text x="10" y="174">S−14</text><text x="241" y="174">S−7</text><text x="439" y="174" text-anchor="middle">S−1</text><text x="493" y="174" text-anchor="end">Now</text></svg>`;
+      `<path d="M5 ${y(result.mean)}H503" class="volume-mean"/><text x="8" y="${y(result.mean)-7}" class="volume-mean-label">avg ${n(result.mean)}</text><text x="10" y="174">S−14</text><text x="241" y="174">S−7</text><text x="439" y="174" text-anchor="middle">S−1</text><text x="493" y="174" text-anchor="end">${result.snapshot?"Bar":"Now"}</text></svg>`;
   }
   const historicalMean=valid ? n(result.mean) : '–';
-  return `<div class="volume-box" data-volume-box="${esc(m.key)}"><div class="volume-top"><div><h3>Volume checker</h3><small>${esc(slot)}</small></div><div class="volume-tabs" aria-label="Volume timeframe">${buttons}</div></div><div class="volume-value"><strong>${ratio}</strong><div><b>${status}</b><small>${state}</small></div></div><div class="volume-counts"><span>${result.mode==='forming'?'So far':'This candle'}<b>${n(result.current)} <small>${units}</small></b></span><span>14-session average<b>${historicalMean} <small>${units}</small></b></span></div>${graph}<p class="volume-note">${esc(notice)}</p><details class="volume-method"><summary>${source} · ${result.samples.length} / 14 sessions${result.archiveCount ? ' · '+result.archiveCount+' from archive' : ''}</summary><p>Current volume divided by the mean at the same broker-clock slot in 14 previous trading sessions, excluding the target day. Missing slots are skipped; a short history never produces a 14-session ratio. Higher volume measures activity, not buying versus selling.</p><p>Forming candles use complete 1-, 5- or 15-minute intervals. Each prior session covers the same elapsed time. When coverage is insufficient, the checker uses the last completed candle.</p><p>Slots follow the exported broker clock. Historical UTC offsets are not supplied, so this is not a daylight-saving-adjusted New York session comparison. Supabase supplies missing tick-volume samples from the previous 45 calendar days.</p>${result.samples.length ? `<table class="volume-samples"><thead><tr><th>Session · broker time</th><th>${units}</th></tr></thead><tbody>${result.samples.map(b=>`<tr><td>${fmtWall(b.t,true)}</td><td>${n(b.v)}</td></tr>`).join('')}</tbody></table>` : ''}</details></div>`;
+  return `<div class="volume-box" data-volume-box="${esc(m.key)}"><div class="volume-top"><div><h3>Volume checker</h3><small>${esc(slot)}</small></div><div class="volume-tabs" aria-label="Volume timeframe">${buttons}</div></div><div class="volume-value"><strong>${ratio}</strong><div><b>${status}</b>${valid?'<span class="rank">'+rankOf(result)+'</span>':''}<small>${state}</small></div></div><div class="volume-counts"><span>${result.mode==='forming'?'So far':result.snapshot?'Prior close':'This candle'}<b>${n(result.current)} <small>${units}</small></b></span><span>14-session average<b>${historicalMean} <small>${units}</small></b></span></div>${graph}<p class="volume-note">${esc(notice)}</p><details class="volume-method"><summary>${source} · ${result.samples.length} / 14 sessions${result.archiveCount ? ' · '+result.archiveCount+' from history' : ''}</summary><p>Current volume divided by the mean at the same broker-clock slot in 14 previous trading sessions, excluding the target day. Missing slots are skipped; a short history never produces a 14-session ratio. Higher volume measures activity, not buying versus selling.</p><p>Forming candles use complete 1-, 5- or 15-minute intervals. Each prior session covers the same elapsed time. When coverage is insufficient, the checker uses the last completed candle.</p><p>Slots follow the exported broker clock. Historical UTC offsets are not supplied, so this is not a daylight-saving-adjusted New York session comparison. Matched M5 counts from MT5 and the archive can fill the preceding 45 calendar days. Rank counts strictly lower volumes, excluding ties.</p>${result.samples.length ? `<table class="volume-samples"><thead><tr><th>Session · broker time</th><th>${units}</th></tr></thead><tbody>${result.samples.map(b=>`<tr><td>${fmtWall(b.t,true)}</td><td>${n(b.v)}</td></tr>`).join('')}</tbody></table>` : ''}</details></div>`;
 }
 
 function nearbyHTML(m,r,above,below) {
@@ -1365,7 +1788,7 @@ function levelsHTML(m) {
     const rng = day.h - day.l, pct = 100 * rng / atr, scale = Math.max(100, pct * 1.05);
     const upTo = day.l + atr, dnTo = day.h - atr;
     html += `<div class="kpi">
-      <div class="kpi-row"><span class="lbl">Range used today</span><b class="${pct >= 85 ? 'range-used-warning' : 'range-used-normal'}">${Math.round(pct)}%</b></div>
+      <div class="kpi-row"><span class="lbl">${m.stale?"Range at snapshot":"Range used today"}</span><b class="${pct >= 85 ? 'range-used-warning' : 'range-used-normal'}">${Math.round(pct)}%</b></div>
       <div class="meter${pct >= 85 ? ' hot' : ''}" role="img" aria-label="${Math.round(pct)}% of daily ATR used"><i style="width:${(100 * pct / scale).toFixed(1)}%"></i><s style="left:${(100 * 100 / scale).toFixed(1)}%"></s></div>
       <div class="kpi-note">Day range <span class="num">${fmt(rng, d)}</span> of ATR <span class="num">${fmt(atr, d)}</span>. ${pct >= 100
         ? 'Already wider than a typical day.'
@@ -1442,7 +1865,7 @@ function renderStatus() {
   let html = cloudErr ? '' : 'Loading live data from Supabase…';
   if (store.lastRead) {
     const t = new Date(wallOf(store.lastRead, ROME));
-    html = `Live from Supabase · read ${pad2(t.getUTCHours())}:${pad2(t.getUTCMinutes())}:${pad2(t.getUTCSeconds())}, every ${CLOUD_EVERY_S} s`;
+    html = feedStatus() + '<span class="read-stamp">Fetched '+hhmm(t.getTime())+' · every '+CLOUD_EVERY_S+'s</span>';
   }
   if (cloudErr) html += `<span class="bad">${html ? ' · ' : ''}${esc(cloudErr)}</span>`;
   $('status').innerHTML = html;
@@ -1466,10 +1889,11 @@ async function readCloud() {
   if (!/^﻿?#FILE /.test(text)) return cloudFail('Supabase did not return a Session Desk bundle.');
   if (text !== cloudLast) {
     // the bundle is a full snapshot: parse it into a clean store, and keep the previous one if it can't be read
-    const prev = { summary: store.summary, series: store.series, news: store.news, hasNews: store.hasNews, serverOffMin: store.serverOffMin };
-    Object.assign(store, { summary: new Map(), series: new Map(), news: [], hasNews: false, serverOffMin: NaN });
+    const prev={...store};
+    Object.assign(store,feedFields());
     let why;
     try { why = ingest('session_desk_bundle.csv', text); } catch (e) { why = 'unexpected format'; }
+    if(!why && !store.series.size && !store.summary.size) why='no market data';
     if (why) { Object.assign(store, prev); return cloudFail('The bundle could not be read (' + why + ').'); }
     cloudLast = text; cloudOn = true;
   }
@@ -1590,7 +2014,7 @@ function nestSymbolPanels() {
   const cotMarkets = model.filter(m => cotOf(m.key));
   const cotByKey = new Map(cotMarkets.map((m,i) => [m.key, cotNodes[i] || null]));
   const nav = $('marketNav');
-  const previousScrollLeft = nav.scrollLeft;
+  const previousScrollLeft = nav.scrollLeft, previousScrollTop=nav.scrollTop;
   const upcomingNews = newsView();
   nav.innerHTML = '<div class="desktop-watchlist-title" aria-hidden="true">Watchlist <small>' + model.length + ' markets</small></div>' +
     '<a class="market-jump calendar" href="#calendar">Events ↑</a>' +
@@ -1598,17 +2022,17 @@ function nestSymbolPanels() {
       const change = m.pd && Number.isFinite(m.pd.c) && Number.isFinite(m.price) ? m.price - m.pd.c : NaN;
       const priceClass = Number.isFinite(change) ? (change > 0 ? 'movement-up' : change < 0 ? 'movement-down' : '') : '';
       const risky = upcomingNews.some(n => !n.allDay && n.keys.includes(m.key) && Math.abs(n.diff) <= 1800e3);
-      const ageText = Number.isFinite(m.age) ? ago(Math.max(0,m.age)) : 'No latest bar';
-      return '<button type="button" class="market-jump" data-symbol="' + esc(m.key) + '" aria-label="View ' + esc(m.label) + '">' +
+      const ageText = m.stale?m.state+' · '+hhmm(m.newest+cfg.offsetH*3600e3):ago(Math.max(0,m.age));
+      return '<button type="button" class="market-jump" data-symbol="' + esc(m.key) + '" aria-label="View ' + esc(m.label) + '" aria-description="'+esc(signals(m).map(x=>x.label+' '+x.name).join(', '))+'">' +
         '<span class="jump-symbol">' + esc(m.label) + '</span>' +
         '<span class="desktop-market-info" aria-hidden="true">' +
           '<span class="watch-price ' + priceClass + '">' + fmt(m.price,m.dec) + '</span>' +
-          '<span class="watch-meta">' + leanChip(m.lean) +
-            '<span class="watch-age' + (m.stale ? ' is-stale' : '') + '">' + (m.stale ? '⚠ Old data · ' : '') + esc(ageText) + '</span></span>' +
+          '<span class="watch-meta">' + watchSignals(m) +
+            '<span class="watch-age' + (m.stale ? ' is-stale' : '') + '">' + esc(ageText) + '</span></span>' +
           (risky ? '<span class="watch-risk">⚠ High-impact event window</span>' : '') +
         '</span></button>';
     }).join('');
-  nav.scrollLeft = previousScrollLeft;
+  nav.scrollLeft = previousScrollLeft; nav.scrollTop=previousScrollTop;
   $('marketCount').textContent = model.length + (model.length === 1 ? ' symbol' : ' symbols');
   cards.classList.add('nested');
   const makePanel = (name, label, hint) => {
@@ -1632,20 +2056,32 @@ function nestSymbolPanels() {
     const warning = article.querySelector('.newsline.warn');
     const summary = document.createElement('summary');
     summary.className = 'market-summary';
-    summary.innerHTML = '<span class="market-summary-main"><span class="market-summary-title"><b>' + esc(m.label) + '</b>' + (lean ? lean.outerHTML : '') + '</span><span class="market-summary-meta">' + (warning ? '⚠ Event risk · ' : '') + (freshness ? esc(freshness.textContent.trim()) : '') + '</span></span>' +
+    summary.innerHTML = '<span class="market-summary-main"><span class="market-summary-title"><b>' + esc(m.label) + '</b>' + (lean ? lean.outerHTML : '') + '</span><span class="mobile-signals">'+watchSignals(m)+'</span><span class="market-summary-meta">' + (warning ? '⚠ Event risk · ' : '') + (freshness ? esc(freshness.textContent.trim()) : '') + '</span></span>' +
       '<span class="market-summary-right"><span class="market-summary-price"><strong class="' + (chg && chg.classList.contains('c-up') ? 'movement-up' : chg && chg.classList.contains('c-down') ? 'movement-down' : 'movement-flat') + '">' + (price ? esc(price.textContent) : '–') + '</strong>' + (chg ? chg.outerHTML : '') + '</span><span class="market-arrow" aria-hidden="true"></span></span>';
     fold.appendChild(summary);
     const body = document.createElement('div'); body.className = 'market-fold-body';
     body.insertAdjacentHTML('beforeend', alignmentHTML(m));
     const overview = makePanel('overview', 'Overview & timeframes', 'Price, ranges, RSI, ATR and moving averages'); overview.appendChild(article); body.appendChild(overview);
+    const study=document.createElement('section');
+    study.className='desk-study';study.setAttribute('data-study','');
+    study.innerHTML=movementHTML(m,fold.open);
+    overview.appendChild(study);
     const levelPanel = makePanel('levels', 'Levels & room', 'Distances in daily ATR · Rome time');
     if (levelNodes[i]) levelPanel.appendChild(levelNodes[i]);
     else levelPanel.innerHTML += '<p class="lv-empty">Waiting for levels.</p>';
+    const room=roomOf(m);
+    if(room){
+      const visits=document.createElement('section');
+      visits.className='desk-study';
+      visits.innerHTML=interactionHTML(m,room);
+      levelPanel.appendChild(visits);
+    }
     body.appendChild(levelPanel);
     const volumePanel = document.createElement('section');
     volumePanel.className = 'market-tab-panel'; volumePanel.dataset.panel = 'volume';
     volumePanel.setAttribute('aria-label', 'Volume checker');
     volumePanel.innerHTML = volumeHTML(m); body.appendChild(volumePanel);
+    if(expandedVolume===m.key && fold.open) volumePanel.querySelector('details').open=true;
     if (cotOf(m.key)) {
       const cotPanel = makePanel('cot', 'COT positioning', 'CFTC futures only · Weekly');
       const cotNode = cotByKey.get(m.key);
@@ -1684,6 +2120,12 @@ function syncCotPanels() {
 }
 function attachMarketNavigation() {
   $('cards').addEventListener('click', e => {
+    const threshold=e.target.closest('[data-threshold]');
+    if(threshold){
+      const m=model.find(item=>item.key===threshold.dataset.market);
+      if(m){cfg.threshold={...cfg.threshold,[m.key]:Number(threshold.dataset.threshold)}; saveCfg();refreshStudy(m);}
+      return;
+    }
     const btn = e.target.closest('[data-volume-tf]');
     if (!btn || btn.disabled) return;
     const m = model.find(m => m.key === btn.dataset.volumeSymbol);
@@ -1691,7 +2133,7 @@ function attachMarketNavigation() {
     cfg.volumeTf[m.key] = btn.dataset.volumeTf; saveCfg();
     const host = btn.closest('[data-panel="volume"]');
     const open = !!host.querySelector('details[open]');
-    host.innerHTML = volumeHTML(m);
+    host.innerHTML = volumeHTML(m); syncQuick(m);
     if (open) host.querySelector('details').open = true;
     host.querySelector('[aria-pressed="true"]').focus({preventScroll:true});
   });
@@ -1713,7 +2155,7 @@ function attachMarketNavigation() {
     if (fold.open) {
       cfg.openSymbol = fold.dataset.key;
       const market = model.find(m=>m.key===fold.dataset.key);
-      if (market) refreshVolumePanel(market);
+      if (market) { refreshVolumePanel(market); refreshStudy(market); }
       $('cards').querySelectorAll('details.market-fold').forEach(f => { if (f !== fold) f.open = false; });
     } else if (cfg.openSymbol === fold.dataset.key) cfg.openSymbol = '';
     saveCfg(); syncSymbolPills();
@@ -1730,7 +2172,7 @@ readCot();
 setInterval(() => { if (Date.now() - cotAt > 3 * 3600e3) readCot(); }, 15 * 60e3);
 setInterval(readCloud, CLOUD_EVERY_S * 1000);
 setInterval(renderClock, 1000);
-setInterval(() => { renderSessions(); buildModel(); renderNews(); renderCards(); renderLevels(); renderCot(); nestSymbolPanels(); }, 30000);
+setInterval(() => { renderSessions(); refreshAll(); }, 30000);
 })();
 </script>
 
