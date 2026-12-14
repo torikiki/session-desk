@@ -2,7 +2,7 @@
 const root = Deno.env.get('SUPABASE_URL') + '/storage/v1';
 const serverKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
 const symbols = new Set(['EURUSD.i', 'NDX100', 'XAUUSD', 'SPX500', 'USOUSD']);
-const frames = {M1:1, M5:5, M15:15, M30:30, H1:60};
+const frames = {M1:1, M5:5, M15:15, M30:30, H1:60, H4:240, D1:1440};
 const day = 86400000, minute = 60000, lookback = 45 * day;
 const pages = new Map(), chunks = new Map();
 const cors = {'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization, apikey','Access-Control-Allow-Methods':'GET, OPTIONS'};
@@ -60,8 +60,13 @@ async function readChunk(file, symbol, tf) {
 async function samplesFor(symbol, tf, target, elapsed) {
   const start = target-lookback;
   const samples = new Map();
-  // Prefer the broker's native bar. Only roll up complete finer intervals.
-  for (const source of [tf,'M15','M5','M1'].filter((s,i,a)=>a.indexOf(s)===i && frames[s]<=elapsed && elapsed%frames[s]===0)) {
+  // Read only relevant slots. Native H4 blocks cover broker session breaks
+  // inside the day. Finer data can fill gaps only with complete intervals.
+  const blocks = new Map();
+  const sources = [...new Set([tf,'H4','H1','M15','M5','M1'])];
+  for (const source of sources) {
+    const step = frames[source];
+    if (step>elapsed || (elapsed%step && source!=='H4')) continue;
     const files = (await listChunks(symbol,source)).filter(f=>f.end>=start && f.start<target);
     const bars = new Map();
     for (const file of files) {
@@ -70,13 +75,22 @@ async function samplesFor(symbol, tf, target, elapsed) {
         if (t>=start && t<target && offset<elapsed*minute) bars.set(t,v);
       }
     }
+    if (source==='H4' && tf==='D1') for (const [t,v] of bars) blocks.set(t,v);
+    if (elapsed%step) continue;
     for (let t=target-day; t>=start; t-=day) {
       if (samples.has(t)) continue;
       let total=0;
-      for (let offset=0;offset<elapsed;offset+=frames[source]) {
-        const v=bars.get(t+offset*minute);
+      for (let offset=0;offset<elapsed;) {
+        const at=t+offset*minute;
+        if (offset%240===0 && offset+240<=elapsed && blocks.has(at)) {
+          total+=blocks.get(at);
+          offset+=240;
+          continue;
+        }
+        const v=bars.get(at);
         if (v===undefined) { total=NaN; break; }
         total+=v;
+        offset+=step;
       }
       if (Number.isFinite(total)) samples.set(t,total);
     }
@@ -91,7 +105,7 @@ Deno.serve(async req => {
   if (req.method!=='GET') return reply({},405);
   const q=new URL(req.url).searchParams;
   const symbol=q.get('symbol'), tf=q.get('tf'), target=Number(q.get('target')), elapsed=Number(q.get('elapsed'));
-  if (!symbols.has(symbol) || !['M5','M15','M30','H1'].includes(tf) ||
+  if (!symbols.has(symbol) || !['M5','M15','M30','H1','H4','D1'].includes(tf) ||
       !Number.isSafeInteger(target) || target%(frames[tf]*minute)!==0 ||
       Math.abs(target-Date.now())>5*day || !Number.isInteger(elapsed) || elapsed<1 || elapsed>frames[tf]) return reply({},400);
   try { return reply({samples:await samplesFor(symbol,tf,target,elapsed)}); }

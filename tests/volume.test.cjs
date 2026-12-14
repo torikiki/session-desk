@@ -103,3 +103,34 @@ test('M30 sums both M15 halves and skips gaps',()=>{
   assert.equal(result.bars[0].v,5);assert.equal(result.bars.length,2);
   assert.equal(result.bars[1].t,t+60*minute);assert.ok(Number.isNaN(result.bars[1].v));
 });
+
+test('4h matches the broker slot, skips a gap and excludes the forming five minutes',()=>{
+  const start=today+12*60*minute, pastTicks=new Map();
+  const bars=[...priorDays,today].flatMap(d=>[{t:d+480*minute,v:300},{t:d+720*minute,v:800}]);
+  for(const d of priorDays) for(let j=0;j<20;j+=5) pastTicks.set(d+(720+j)*minute,10);
+  const five={tf:'M5',volumeKind:'tick',bars:[0,5,10,15,20].map(j=>({t:start+j*minute,v:j===20?999:15}))};
+  const ser={tf:'H4',volumeKind:'tick',bars},opts={now:start+22*minute,subSeries:[five],pastTicks};
+  const r=api.volumeComparison(ser,null,opts);
+  assert.equal(r.mode,'forming');assert.equal(r.elapsed,20);assert.equal(r.ratio,1.5);
+  pastTicks.delete(priorDays[0]+720*minute);
+  const closed=api.volumeComparison(ser,null,opts);
+  assert.equal(closed.mode,'closed');assert.equal(closed.target,today+480*minute);assert.equal(closed.ratio,1);
+});
+test('1d uses whole H4 blocks plus the same completed minutes on prior broker days',()=>{
+  const days=[...priorDays,today], pastTicks=new Map();
+  const ser={tf:'D1',volumeKind:'tick',bars:days.map(t=>({t,v:999999}))};
+  const blocks={tf:'H4',volumeKind:'tick',bars:days.flatMap(t=>[0,240,480].map(i=>({t:t+i*minute,v:i===480?999:t===today?200:100})))};
+  for(const t of priorDays) pastTicks.set(t+480*minute,5);
+  const five={tf:'M5',volumeKind:'tick',bars:[{t:today+480*minute,v:10},{t:today+485*minute,v:999}]};
+  const opts={now:today+486*minute,subSeries:[five],pastTicks,blocks};
+  const r=api.volumeComparison(ser,null,opts);
+  assert.equal(r.elapsed,485);assert.equal(r.current,410);assert.equal(r.mean,205);assert.equal(r.ratio,2);
+  five.bars.shift();pastTicks.set(today+480*minute,10);
+  assert.equal(api.volumeComparison(ser,null,opts).mode,'closed');
+});
+test('1d closed ratios use only full prior broker days and preserve the 14-day minimum',()=>{
+  const ser={tf:'D1',volumeKind:'tick',bars:[...priorDays.map(t=>({t,v:100})),{t:today,v:130},{t:today+day,v:999}]};
+  const r=api.volumeComparison(ser,null,{now:today+day+minute});
+  assert.equal(r.elapsed,1440);assert.equal(r.mode,'closed');assert.equal(r.ratio,1.3);
+  ser.bars.shift();assert.equal(api.volumeComparison(ser,null,{now:today+day+minute}).ratio,null);
+});

@@ -527,6 +527,8 @@ button, select { font: inherit; color: inherit; }
 .volume-top small { color:var(--ink2); font-size:12px; }
 .volume-tabs { display:flex; flex-shrink:0; gap:2px; padding:3px; border:1px solid var(--line); border-radius:8px; }
 .volume-tabs button { border:0; background:transparent; color:var(--ink2); cursor:pointer; padding:7px 10px; border-radius:5px; font-size:14px; }
+.volume-top .volume-tabs {display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); width:min(100%,324px); min-width:0; flex-shrink:1; box-sizing:border-box}
+.volume-top .volume-tabs button {padding-inline:1px; min-width:0}
 .volume-tabs button[aria-pressed="true"] { background:var(--accent-soft); color:var(--accent); }
 .volume-tabs button:disabled { opacity:.4; cursor:not-allowed; }
 .volume-value { display:flex; align-items:center; justify-content:space-between; gap:15px; }
@@ -739,7 +741,7 @@ button, select { font: inherit; color: inherit; }
       <summary>How to read this dashboard</summary>
       <div class="dashboard-help-content">
     <p><b>Trading summary.</b> ▲ and ▼ mean price and RSI agree above the moving average and 50, or below both. ◆ means mixed and a dash indicates a missing reading. A bias needs H4 and H1 agreement. With a bias, the 15m column shows ✓ for clear or ! when RSI is on the other side of 50 or its three-bar change opposes the bias by more than 0.05. Without agreement it shows M15 direction. An opposing 5m direction is labelled pullback. Room uses the nearest displayed level in the bias direction, falling back to H4 then the upper level. The detailed panel shows both sides.</p>
-    <p><b>Data status.</b> Fetched shows the browser's last successful read. Bar time is the candle open. MT5 service 1.42 also supplies the quote and export times, broker schedule, version and calendar status. Older feeds use a weekend estimate and bar age. Snapshot readings describe the last export. The volume snapshot uses the last confirmed candle and excludes the unfinished tail.</p>
+    <p><b>Data status.</b> Fetched shows the browser's last successful read. Bar time is the candle open. MT5 service 1.43 also supplies the quote and export times, broker schedule, version and calendar status. Older feeds use a weekend estimate and bar age. Snapshot readings describe the last export. The volume snapshot uses the last confirmed candle and excludes the unfinished tail.</p>
     <p><b>Historical movement.</b> From the start of the displayed M15 interval to the configured cut-off (default 23:00 broker time), each prior weekday contributes its highest rise and deepest fall from that interval's open. We take up to 60 complete matches in the prior 150 calendar days and require 20. Both sides can be reached in one session. The percentage is the share that reached at least the selected distance. The window uses the same broker hours across history. Historical DST changes may shift it relative to New York. The Rome label reflects the displayed session. These are historical frequencies, not forecasts.</p>
     <p><b>Level interactions.</b> We scan completed M15 candles in the broker day, after London opens for the Asian range. Consecutive touches count as one visit. A first candle entirely beyond a level is marked as opening beyond it. A later close through the level breaks it. A wick through and close back inside on the same candle is a sweep and reclaim. A later close back inside reverses a break. Times show the relevant candle's opening time in Rome. Missing intervals are flagged. The current candle can move the live map before it changes the confirmed history.</p>
     <p><b>How the lean is scored.</b> Each timeframe votes on three things: price above or below its moving average, RSI above 55 or below 45, and the direction of the RSI slope (half weight). D1 counts 3×, H4 2×, H1 1.5×, M15 1×. A score of +30 or more reads as leaning up, −30 or less as leaning down, anything between as mixed.</p>
@@ -960,10 +962,13 @@ function feedStatus(){
   const bar=Number.isFinite(last)?fmtWall(last+cfg.offsetH*3600e3,true):'—';
   const stamp=Number.isFinite(store.exported)?fmtWall(wallOf(new Date(store.exported),ROME),true):'unknown';
   const tag=store.version?'Export '+stamp+' · MT5 '+esc(store.version):'MT5 version unknown';
+  const hint=!store.version && missing.length===model.length && missing.every(m=>m5State(m)==='Missing')
+    ? 'No M5 bars or exporter version in this upload. Check that only Session Desk 1.43 is uploading and Cloud is enabled.'
+    : 'Check the MT5 service and M5 history.';
   const detail=missing.length?missing.map(m=>esc(m.label)+' · '+m5State(m)).join(' &nbsp; / &nbsp; '):'';
   return '<b>'+title+'</b> · Last bar '+bar+' Rome · '+tag+
    (missing.length?'<details class="feed-gap"><summary>M5 unavailable on '+missing.length+'/'+model.length+' markets</summary><div>'+detail+
-   '<br>Check the MT5 service and M5 history. <a href="https://github.com/torikiki/session-desk/blob/main/MT5.md" target="_blank" rel="noopener">Exporter setup</a></div></details>':' · M5 included');
+   '<br>'+hint+' <a href="https://github.com/torikiki/session-desk/blob/main/MT5.md" target="_blank" rel="noopener">Exporter setup</a></div></details>':' · M5 included');
 }
 
 /* A phone bundle is several export files in one, each introduced by a "#FILE name" line. */
@@ -1560,7 +1565,7 @@ function movementHTML(m,active){
   const choices=moveChoices(m.label), value=choices.includes(cfg.threshold?.[m.key])?cfg.threshold[m.key]:choices[1];
   const stats=movementStats(samples,value/u.scale);
   if(!stats) return title+'<p>'+(history?.state==='loading'?'Checking matching sessions…':
-      (history?.state==='offline'?'Archive unavailable. ':'')+samples.length+' complete sessions available. Minimum 20. '+(!store.version?'MT5 service 1.42 can supply recent history.':''))+'</p>';
+      (history?.state==='offline'?'Archive unavailable. ':'')+samples.length+' complete sessions available. Minimum 20. '+(!store.version?'MT5 service 1.43 can supply recent history.':''))+'</p>';
   const tabs=choices.map(x=>'<button type="button" aria-pressed="'+(x===value)+'" data-threshold="'+x+'" data-market="'+esc(m.key)+'">'+x+'</button>').join('');
   const cells=stats.map((s,i)=>'<div><small>Median '+(i?'downside':'upside')+'</small><strong class="'+(i?'c-down':'c-up')+'">'+signedUnit(u,s.median)+'</strong>'+
     '<span>'+s.percent+'% reached '+(i?'−':'+')+value+' '+u.label+'</span><div class="freq"><i class="'+(i?'lower':'higher')+'" style="width:'+s.percent+'%"></i></div>'+
@@ -1645,6 +1650,11 @@ function volumeComparison(ser, minuteSer, options) {
     const state=stale ? 'stale' : !valid(current) ? 'missing-volume' : samples.length<count ? 'history' : mean<=0 ? 'zero' : 'ready';
     return {state, samples, archiveCount, archiveStatus, target:target.t, current, mean, mode, elapsed, ratio:state==='ready' ? current/mean : null};
   };
+  // A broker day can start with a scheduled break. Use the broker's completed
+  // H4 candles for whole blocks, then finer bars for the remainder.
+  const wide=ser.tf==='D1' || ser.tf==='H4';
+  const blocks=ser.tf==='D1' && options.blocks && options.blocks.volumeKind===ser.volumeKind
+    ? new Map(options.blocks.bars.slice(0,-1).map(b=>[b.t,b.v])) : null;
   // Compare only contiguous, completed sub-bars from the live feed.
   let liveResult = null;
   if(!options.snapshot) for (const sub of [minuteSer,...(options.subSeries || [])]) {
@@ -1653,14 +1663,20 @@ function volumeComparison(ser, minuteSer, options) {
         !sub.volumeKind || sub.volumeKind!==ser.volumeKind) continue;
     const minutes = new Map(sub.bars.map(b=>[b.t,b]));
     const latestMinute = sub.bars.reduce((last,b)=>Math.max(last,b.t),-Infinity);
+    if (wide && (latestMinute>now+60000 || now-latestMinute>(step+3)*60000)) continue;
     const elapsed = step*Math.floor((Math.min(now,latestMinute)-tail.t)/(step*60000));
     if (elapsed>0 && elapsed<duration/60000) {
       const valueAt = b => {
         let total=0;
-        for (let i=0;i<elapsed;i+=step) {
-          const minute=minutes.get(b.t+i*60000);
-          if (!minute || !valid(minute.v)) return NaN;
-          total+=minute.v;
+        for (let i=0;i<elapsed;) {
+          const t=b.t+i*60000;
+          const block=blocks && i%240===0 && i+240<=elapsed ? blocks.get(t) : null;
+          if (valid(block)) { total+=block; i+=240; continue; }
+          // Supplement previous days only. Never use history as the live target.
+          const v=minutes.get(t)?.v ?? (wide && ser.volumeKind==='tick' && b.t<tail.t && sub.tf==='M5' ? options.pastTicks?.get(t) : undefined);
+          if (!valid(v)) return NaN;
+          total+=v;
+          i+=step;
         }
         return total;
       };
@@ -1677,7 +1693,7 @@ function volumeComparison(ser, minuteSer, options) {
   return result;
 }
 /* ---------- volume UI ---------- */
-const VOLUME_TFS = ['M5','M15','M30','H1'];
+const VOLUME_TFS = ['M5','M15','M30','H1','H4','D1'];
 if (!cfg.volumeTf || typeof cfg.volumeTf !== 'object' || Array.isArray(cfg.volumeTf)) cfg.volumeTf = {};
 function volumeNow() {
   return Number.isFinite(store.serverOffMin) ? Date.now()+store.serverOffMin*60000 : wallOf(new Date(),ROME)-cfg.offsetH*3600e3;
@@ -1740,10 +1756,15 @@ function volumeFor(m,tf) {
   const summary=store.summary.get(m.key+'|'+tf);
   const ser=volumeSeries(m,tf);
   const latestClosed=!!(summary && /^(closed|complete|completed)$/i.test(summary.status) && ser && ser.bars.length && summary.lastTime===ser.bars[ser.bars.length-1].t);
+  let requestedPrefix=false;
   const archive = ser?.volumeKind==='tick' && m.key===cfg.openSymbol
     ? (target,elapsed)=>{
-      const local=tickSamples(m,target,elapsed);
+      const local=elapsed<=240 ? tickSamples(m,target,elapsed) : [];
       if(local.length===14 || Math.abs(target-Date.now())>5*DAY) return {status:'ready',samples:local};
+      if((tf==='H4' || tf==='D1') && elapsed<TF_MIN[tf]){
+        if(requestedPrefix) return {status:'ready',samples:local};
+        requestedPrefix=true;
+      }
       const data=archiveSlot(m,tf,target,elapsed);
       return {status:data.status,samples:[...data.samples,...local]};
     } : null;
@@ -1751,7 +1772,8 @@ function volumeFor(m,tf) {
   if(tf==='M5' && m5State(m)==='Delayed') return {state:'stale',samples:[],note:'M5 bars are behind the latest quote.'};
   if(m.state==='Clock mismatch') return {state:'clock',samples:[]};
   return volumeComparison(ser,seriesOf(m,'M1'),{now:volumeNow(),latestClosed,archive,snapshot,
-    subSeries:[seriesOf(m,'M5'),seriesOf(m,'M15')]});
+    blocks:tf==='D1'?seriesOf(m,'H4'):null, pastTicks:store.ticks.get(m.key),
+    subSeries:[seriesOf(m,'M5'),seriesOf(m,'M15'),seriesOf(m,'H1'),seriesOf(m,'H4')]});
 }
 function volumeHTML(m) {
   const available=VOLUME_TFS.filter(tf=>volumeSeries(m,tf));
@@ -1760,12 +1782,15 @@ function volumeHTML(m) {
   const source=kind==='tick' ? 'Broker tick volume' : kind==='real' ? 'Exported traded volume' : 'Export volume · type unspecified';
   const units=kind==='tick' ? 'ticks' : 'units';
   const n=v=>Number.isFinite(v) ? Math.round(v).toLocaleString('en-GB') : '–';
-  const label=tf=>tf.startsWith('M') ? tf.slice(1)+'m' : tf.slice(1)+'h';
+  const label=tf=>tf.slice(1)+tf[0].toLowerCase();
   const buttons=VOLUME_TFS.map(t=>`<button type="button" data-volume-tf="${t}" data-volume-symbol="${esc(m.key)}" aria-pressed="${t===tf}" ${available.includes(t) ? '' : 'disabled'} title="${available.includes(t) ? label(t)+' volume comparison' : label(t)+' bars are not in the export'}">${label(t)}</button>`).join('');
   const valid=result.state==='ready', ratio=valid ? result.ratio.toFixed(2)+'×' : '–';
   const pct=valid ? Math.round((result.ratio-1)*100) : null;
   const status=valid ? (pct===0?'Near average':`${Math.abs(pct)}% ${pct>0 ? 'above' : 'below'} usual`) : result.state==='history' ? `${result.samples.length} / 14 sessions` : result.state==='zero' ? 'Zero-volume baseline' : result.state==='stale' ? 'Stale data' : result.state==='clock' ? 'Clock mismatch' : 'Waiting for volume';
-  const slot=Number.isFinite(result.target) ? `${fmtWall(result.target,true)}–${hhmm(result.target+TF_MIN[tf]*60000)} · broker time` : 'Same candle time · 14 prior sessions';
+  const end=result.target+result.elapsed*60000;
+  const slot=Number.isFinite(result.target) ? (tf==='D1' && result.mode==='closed'
+    ? fmtWall(result.target,true).split(' ').slice(0,2).join(' ')+' · full broker day'
+    : fmtWall(result.target,true)+'–'+(end%DAY===0?'24:00':hhmm(end))+' · broker time') : 'Same candle time · 14 prior sessions';
   const state=!result.target?'No confirmed sample':result.snapshot?'Snapshot · confirmed close':result.mode==='forming' ? `Forming · first ${result.elapsed} of ${TF_MIN[tf]} min` : 'Last completed candle';
   const notice=result.state==='history' ? `${result.archiveStatus==='loading'?'Checking the history archive…':result.archiveStatus==='offline'?'Archive unavailable. Using the live bundle.':'Available history covers '+result.samples.length+' of 14 matching sessions.'}` : result.state==='zero' ? 'The historical mean is zero, so a ratio cannot be calculated.' : result.note || (result.mode==='forming' ? 'Matched through the last complete interval.' : '');
   let graph='';
@@ -1777,7 +1802,7 @@ function volumeHTML(m) {
       `<path d="M5 ${y(result.mean)}H503" class="volume-mean"/><text x="8" y="${y(result.mean)-7}" class="volume-mean-label">avg ${n(result.mean)}</text><text x="10" y="174">S−14</text><text x="241" y="174">S−7</text><text x="439" y="174" text-anchor="middle">S−1</text><text x="493" y="174" text-anchor="end">${result.snapshot?"Bar":"Now"}</text></svg>`;
   }
   const historicalMean=valid ? n(result.mean) : '–';
-  return `<div class="volume-box" data-volume-box="${esc(m.key)}"><div class="volume-top"><div><h3>Volume checker</h3><small>${esc(slot)}</small></div><div class="volume-tabs" aria-label="Volume timeframe">${buttons}</div></div><div class="volume-value"><strong>${ratio}</strong><div><b>${status}</b>${valid?'<span class="rank">'+rankOf(result)+'</span>':''}<small>${state}</small></div></div><div class="volume-counts"><span>${result.mode==='forming'?'So far':result.snapshot?'Prior close':'This candle'}<b>${n(result.current)} <small>${units}</small></b></span><span>14-session average<b>${historicalMean} <small>${units}</small></b></span></div>${graph}<p class="volume-note">${esc(notice)}</p><details class="volume-method"><summary>${source} · ${result.samples.length} / 14 sessions${result.archiveCount ? ' · '+result.archiveCount+' from history' : ''}</summary><p>Current volume divided by the mean at the same broker-clock slot in 14 previous trading sessions, excluding the target day. Missing slots are skipped; a short history never produces a 14-session ratio. Higher volume measures activity, not buying versus selling.</p><p>Forming candles use complete 1-, 5- or 15-minute intervals. Each prior session covers the same elapsed time. When coverage is insufficient, the checker uses the last completed candle.</p><p>Slots follow the exported broker clock. Historical UTC offsets are not supplied, so this is not a daylight-saving-adjusted New York session comparison. Matched M5 counts from MT5 and the archive can fill the preceding 45 calendar days. Rank counts strictly lower volumes, excluding ties.</p>${result.samples.length ? `<table class="volume-samples"><thead><tr><th>Session · broker time</th><th>${units}</th></tr></thead><tbody>${result.samples.map(b=>`<tr><td>${fmtWall(b.t,true)}</td><td>${n(b.v)}</td></tr>`).join('')}</tbody></table>` : ''}</details></div>`;
+  return `<div class="volume-box" data-volume-box="${esc(m.key)}"><div class="volume-top"><div><h3>Volume checker</h3><small>${esc(slot)}</small></div><div class="volume-tabs" aria-label="Volume timeframe">${buttons}</div></div><div class="volume-value"><strong>${ratio}</strong><div><b>${status}</b>${valid?'<span class="rank">'+rankOf(result)+'</span>':''}<small>${state}</small></div></div><div class="volume-counts"><span>${result.mode==='forming'?'So far':result.snapshot?'Prior close':'This candle'}<b>${n(result.current)} <small>${units}</small></b></span><span>14-session average<b>${historicalMean} <small>${units}</small></b></span></div>${graph}<p class="volume-note">${esc(notice)}</p><details class="volume-method"><summary>${source} · ${result.samples.length} / 14 sessions${result.archiveCount ? ' · '+result.archiveCount+' from history' : ''}</summary><p>Current volume divided by the mean at the same broker-clock slot in 14 previous trading sessions, excluding the target day. Missing slots are skipped; a short history never produces a 14-session ratio. Higher volume measures activity, not buying versus selling.</p><p>Forming candles use completed intervals only. For longer timeframes these can include whole 1h or 4h bars. Each prior session covers the same elapsed time. When coverage is insufficient, the checker uses the last completed candle.</p><p>Slots follow the exported broker clock. Historical UTC offsets are not supplied, so this is not a daylight-saving-adjusted New York session comparison. Matched M5 counts from MT5 and the archive can fill the preceding 45 calendar days. Rank counts strictly lower volumes, excluding ties.</p>${result.samples.length ? `<table class="volume-samples"><thead><tr><th>Session · broker time</th><th>${units}</th></tr></thead><tbody>${result.samples.map(b=>`<tr><td>${fmtWall(b.t,true)}</td><td>${n(b.v)}</td></tr>`).join('')}</tbody></table>` : ''}</details></div>`;
 }
 
 function nearbyHTML(m,r,above,below) {

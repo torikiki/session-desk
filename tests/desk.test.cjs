@@ -96,3 +96,18 @@ test('M5 cannot be inferred from older feeds and an old calendar cannot confirm 
  assert.equal(api.signals(api.get()[0])[3].name,'Missing');
  assert.equal(api.store.version,'');
 });
+test('4h and 1d tabs select the corresponding series in the panel and summary',()=>{
+ const api=desk();api.ingest('x',bundle());api.buildModel();const m=api.get()[0];
+ for(const [tf,label] of [['H4','4h'],['D1','1d']]){
+   api.cfg.volumeTf[m.key]=tf;
+   const panel=api.volumeHTML(m);
+   assert.match(panel,new RegExp('data-volume-tf="'+tf+'"[^>]+aria-pressed="true"[^>]*>'+label+'</button>'));
+   assert.equal(api.chosenVolume(m).tf,tf);
+   assert.match(api.alignmentHTML(m),new RegExp('Volume · '+tf));
+   if(tf==='D1') assert.match(panel,/full broker day/);
+ }
+});
+test('an unversioned upload without M5 gets a specific uploader hint',()=>{
+ const api=desk();api.ingest('x',bundle().replaceAll('M5','M10').replaceAll('1.42,',','));api.buildModel();
+ assert.match(api.feedStatus(),/No M5 bars or exporter version/);
+});
